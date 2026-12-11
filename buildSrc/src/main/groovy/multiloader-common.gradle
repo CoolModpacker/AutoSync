@@ -1,0 +1,49 @@
+plugins {
+    id 'java-library'
+}
+
+def loaderNames = [common: 'Common', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge']
+def loader = project.parent == rootProject ? 'common' : project.parent.name
+
+group = mod_group_id
+version = mod_version
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net' }
+    maven { url = 'https://maven.neoforged.net/releases' }
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.parchmentmc.org' }
+    maven { url = 'https://maven.shedaniel.me/' }
+    maven { url = 'https://cursemaven.com' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+base {
+    archivesName = "${mod_id}-${loader}-${project.name}"
+}
+
+stonecutter {
+    replacements.string(current.parsed.matches('>=26.1')) {
+        replace 'ResourceLocation', 'Identifier'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(java_version as int) }
+    withSourcesJar()
+}
+
+tasks.withType(AbstractCopyTask).configureEach {
+    // Stonecutter's generate tasks overlay processed files and need their own INCLUDE
+    if (!name.startsWith('stonecutter')) {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+

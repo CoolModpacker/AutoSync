@@ -1,0 +1,17 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'multiloader-loader'
+}
+
+neoForge {
+    version = neoforge_version
+    mods {
+        create(mod_id) {
+            sourceSet sourceSets.main
+        }
+    }
+    runs {
+        client { client() }
+        server { server() }
+    }
+}

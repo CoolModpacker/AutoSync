@@ -1,0 +1,38 @@
+plugins {
+    id 'multiloader-common'
+}
+
+def common = project(":${project.name}")
+evaluationDependsOn(common.path)
+
+sourceSets {
+    main {
+        java {
+            srcDir common.sourceSets.main.java.sourceDirectories
+        }
+        resources {
+            srcDir common.sourceSets.main.resources.sourceDirectories
+        }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+        version                : project.version,
+        mod_id                 : mod_id,
+        mod_name               : mod_name,
+        mod_description        : mod_description,
+        mod_authors            : mod_authors,
+        mod_license            : mod_license,
+        minecraft_version      : minecraft_version,
+        minecraft_version_range: "[${minecraft_version}]"
+    ]
+    ['forge_version', 'forge_version_range', 'loader_version_range', 'neoforge_version_range', 'fabric_loader_range', 'minecraft_range', 'java_version'].each {
+        if (project.hasProperty(it)) replaceProperties[it] = project.property(it)
+    }
+    inputs.properties replaceProperties
+
+    filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}

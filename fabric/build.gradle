@@ -1,0 +1,33 @@
+buildscript {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net/' }
+    }
+    dependencies {
+        // 26.2 needs a Loom that resolves its libraries, and the newer one remaps the older targets a little differently
+        classpath "net.fabricmc:fabric-loom:${loom_version}"
+    }
+}
+
+def remap = !stonecutter.eval(minecraft_version, '>=26.1')
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+apply plugin: 'multiloader-loader'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // 26.x ships unobfuscated, so there are no mappings
+    if (remap) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    }
+}
+
+if (remap) {
+    loom {
+        mixin.defaultRefmapName = "${mod_id}.mixins.refmap.json"
+    }
+}

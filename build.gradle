@@ -1,0 +1,29 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148' apply false
+}
+
+if (hasProperty('neoform_version')) {
+    apply plugin: 'net.neoforged.moddev'
+    neoForge {
+        neoFormVersion = neoform_version
+    }
+} else {
+    apply plugin: 'net.neoforged.moddev.legacyforge'
+    legacyForge {
+        enable {
+            mcpVersion = minecraft_version
+            obfuscateJar = false
+        }
+
+        parchment {
+            minecraftVersion = minecraft_version
+            mappingsVersion = parchment_version
+        }
+    }
+}
+apply plugin: 'multiloader-common'
+
+dependencies {
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+}

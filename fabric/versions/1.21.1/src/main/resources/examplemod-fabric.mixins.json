@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.coolmodpacker.autosync.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "autosync.mixins.refmap.json",
+  "mixins": [
+  ],
+  "client": [
+    "client.TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

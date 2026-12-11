@@ -1,0 +1,7 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    // Declared once here so the NeoForge subprojects don't each register the IDEA extension
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.2' apply false
+}
+
+stonecutter.active '26.3'
