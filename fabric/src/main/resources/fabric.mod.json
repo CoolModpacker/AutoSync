@@ -9,7 +9,8 @@
     "homepage": "https://github.com/CoolModpacker/AutoSync"
   },
   "license": "${mod_license}",
-  "environment": "*",
+  "environment": "client",
+  "icon": "assets/autosync/icon.png",
 
   "entrypoints": {
     "main": [

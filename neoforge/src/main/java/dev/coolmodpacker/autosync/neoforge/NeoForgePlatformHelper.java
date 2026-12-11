@@ -49,7 +49,31 @@ public class NeoForgePlatformHelper implements PlatformHelper {
     }
 
     @Override
+    public String getMinecraftVersion() {
+        return ModList.get()
+            .getModContainerById("minecraft")
+            .map(container -> container.getModInfo().getVersion().toString())
+            .orElse("unknown");
+    }
+
+    @Override
+    public Path getGameDir() {
+        return FMLPaths.GAMEDIR.get();
+    }
+
+    @Override
+    public Path getModsDir() {
+        return FMLPaths.MODSDIR.get();
+    }
+
+    @Override
     public Path getConfigDir() {
         return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public Path getSelfJar() {
+        var file = ModList.get().getModFileById(Constants.MOD_ID);
+        return file == null ? null : file.getFile().getFilePath();
     }
 }

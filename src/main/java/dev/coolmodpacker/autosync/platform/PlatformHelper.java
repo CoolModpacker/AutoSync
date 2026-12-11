@@ -20,5 +20,16 @@ public interface PlatformHelper {
 
     String getModVersion();
 
+    String getMinecraftVersion();
+
+    Path getGameDir();
+
+    Path getModsDir();
+
     Path getConfigDir();
+
+    /**
+     * The jar that is currently running, or {@code null} when the loader cannot report it.
+     */
+    Path getSelfJar();
 }

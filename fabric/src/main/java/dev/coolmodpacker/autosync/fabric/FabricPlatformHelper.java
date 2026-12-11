@@ -42,7 +42,33 @@ public class FabricPlatformHelper implements PlatformHelper {
     }
 
     @Override
+    public String getMinecraftVersion() {
+        return FabricLoader.getInstance()
+            .getModContainer("minecraft")
+            .map(container -> container.getMetadata().getVersion().getFriendlyString())
+            .orElse("unknown");
+    }
+
+    @Override
+    public Path getGameDir() {
+        return FabricLoader.getInstance().getGameDir();
+    }
+
+    @Override
+    public Path getModsDir() {
+        return getGameDir().resolve("mods");
+    }
+
+    @Override
     public Path getConfigDir() {
         return FabricLoader.getInstance().getConfigDir();
+    }
+
+    @Override
+    public Path getSelfJar() {
+        return FabricLoader.getInstance()
+            .getModContainer(Constants.MOD_ID)
+            .flatMap(container -> container.getOrigin().getPaths().stream().findFirst())
+            .orElse(null);
     }
 }

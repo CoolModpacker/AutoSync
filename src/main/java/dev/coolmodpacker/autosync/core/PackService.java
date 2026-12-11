@@ -1,0 +1,192 @@
+package dev.coolmodpacker.autosync.core;
+
+import dev.coolmodpacker.autosync.Constants;
+import dev.coolmodpacker.autosync.platform.PlatformHelper;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public final class PackService {
+
+    public static final String REGISTRY_REPO = "CoolModpacker/Packs";
+    public static final String REGISTRY_BRANCH = "main";
+    public static final String REGISTRY_PATH = "index.json";
+    public static final String SELF_REPO = "CoolModpacker/AutoSync";
+    public static final String SELF_BRANCH = "main";
+    public static final String SELF_PATH = "latest.json";
+
+    private PackService() {
+    }
+
+    public static String platformKey(PlatformHelper platform) {
+        return platform.getPlatformName().toLowerCase(Locale.ROOT) + "-" + platform.getMinecraftVersion();
+    }
+
+    public static PackIndex fetchIndex() throws IOException, InterruptedException {
+        String url = GitHubUrls.raw(REGISTRY_REPO, REGISTRY_BRANCH, REGISTRY_PATH);
+        PackIndex index = Json.read(Json.object(Http.getString(url)), PackIndex.class);
+        if (index.packs == null) {
+            index.packs = new java.util.ArrayList<>();
+        }
+        return index;
+    }
+
+    public static PackDefinition fetchDefinition(PackInfo info) throws IOException, InterruptedException {
+        if (info == null || !info.isValid()) {
+            throw new IOException("Некорректное описание сборки");
+        }
+        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), "pack.json");
+        return Json.read(Json.object(Http.getString(url)), PackDefinition.class);
+    }
+
+    public static PackManifest fetchManifest(PackInfo info, PackVariant variant, String variantKey)
+        throws IOException, InterruptedException {
+        String path = variant == null ? null : variant.manifest;
+        if (path == null || path.isBlank()) {
+            path = "manifests/" + variantKey + ".json";
+        }
+        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), path);
+        PackManifest manifest = Json.read(Json.object(Http.getString(url)), PackManifest.class);
+        if (manifest.files == null) {
+            manifest.files = new java.util.ArrayList<>();
+        }
+        if (manifest.delete == null) {
+            manifest.delete = new java.util.ArrayList<>();
+        }
+        return manifest;
+    }
+
+    public static ModMeta fetchMeta(PackInfo info, String path) throws IOException, InterruptedException {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), path);
+        return Json.read(Json.object(Http.getString(url)), ModMeta.class);
+    }
+
+    public static CheckResult check(PlatformHelper platform, State state) {
+        CheckResult result = new CheckResult();
+        result.currentModVersion = platform.getModVersion();
+        checkSelf(platform, state, result);
+        checkPack(platform, state, result);
+        return result;
+    }
+
+    private static void checkSelf(PlatformHelper platform, State state, CheckResult result) {
+        try {
+            String url = GitHubUrls.raw(SELF_REPO, SELF_BRANCH, SELF_PATH);
+            LatestFile latest = Json.read(Json.object(Http.getString(url)), LatestFile.class);
+            if (latest.version == null || latest.version.isBlank()) {
+                throw new IOException("В latest.json не указана версия AutoSync");
+            }
+            if (!Version.isNewer(latest.version, result.currentModVersion)) {
+                result.selfStatus = CheckResult.Status.UP_TO_DATE;
+                return;
+            }
+            if (state.isIgnored("mod", latest.version)) {
+                result.selfStatus = CheckResult.Status.IGNORED;
+                return;
+            }
+            String key = platformKey(platform);
+            LatestAsset asset = latest.assets == null ? null : latest.assets.get(key);
+            if (asset == null) {
+                result.selfStatus = CheckResult.Status.NO_VARIANT;
+                result.errors.add("Нет файла AutoSync для " + key);
+                return;
+            }
+            if (asset.url == null || asset.url.isBlank() || asset.sha512 == null || asset.sha512.isBlank()) {
+                throw new IOException("В latest.json нет ссылки или SHA-512 для " + key);
+            }
+            result.selfUpdate = new SelfUpdate(latest.version, asset.url, asset.sha512, asset.size);
+            result.selfStatus = CheckResult.Status.UPDATE_AVAILABLE;
+        } catch (Exception exception) {
+            result.selfStatus = CheckResult.Status.ERROR;
+            result.errors.add("AutoSync: " + message(exception));
+            Constants.LOGGER.warn("Не удалось проверить обновление AutoSync", exception);
+        }
+    }
+
+    private static void checkPack(PlatformHelper platform, State state, CheckResult result) {
+        if (state.selectedPack == null || state.selectedPack.isBlank()) {
+            result.packStatus = CheckResult.Status.NO_SELECTED_PACK;
+            return;
+        }
+        result.hasSelectedPack = true;
+        result.currentPackVersion = state.installedPackVersion;
+        try {
+            PackIndex index = fetchIndex();
+            PackInfo info = index.find(state.selectedPack);
+            if (info == null) {
+                throw new IOException("Сборка '" + state.selectedPack + "' не найдена в реестре");
+            }
+            result.selectedPackName = info.displayName();
+            PackDefinition definition = fetchDefinition(info);
+            String key = platformKey(platform);
+            PackVariant variant = definition.variant(key);
+            if (variant == null) {
+                result.packStatus = CheckResult.Status.NO_VARIANT;
+                result.errors.add("Для " + key + " нет варианта сборки " + info.displayName());
+                return;
+            }
+            String targetVersion = variant.version;
+            if (targetVersion == null || targetVersion.isBlank()) {
+                PackManifest manifest = fetchManifest(info, variant, key);
+                targetVersion = manifest.version;
+            }
+            if (targetVersion == null || targetVersion.isBlank()) {
+                throw new IOException("В сборке не указана версия");
+            }
+            if (!Version.isNewer(targetVersion, state.installedPackVersion)) {
+                result.packStatus = CheckResult.Status.UP_TO_DATE;
+                return;
+            }
+            if (state.isIgnored("pack:" + info.id, targetVersion)) {
+                result.packStatus = CheckResult.Status.IGNORED;
+                return;
+            }
+            if (variant.minModVersion != null
+                && Version.isNewer(variant.minModVersion, result.currentModVersion)) {
+                result.packStatus = CheckResult.Status.BLOCKED;
+                result.errors.add("Сначала обновите AutoSync до " + variant.minModVersion);
+                return;
+            }
+            PackManifest manifest = fetchManifest(info, variant, key);
+            if (manifest.version != null && !manifest.version.isBlank()
+                && !targetVersion.equals(manifest.version)) {
+                throw new IOException("Версия манифеста не совпадает с pack.json");
+            }
+            PackUpdate update = new PackUpdate();
+            update.info = info;
+            update.definition = definition;
+            update.variant = variant;
+            update.manifest = manifest;
+            update.currentVersion = state.installedPackVersion;
+            update.variantKey = key;
+            result.packUpdate = update;
+            result.packStatus = CheckResult.Status.UPDATE_AVAILABLE;
+        } catch (Exception exception) {
+            result.packStatus = CheckResult.Status.ERROR;
+            result.errors.add("Сборка: " + message(exception));
+            Constants.LOGGER.warn("Не удалось проверить обновление сборки", exception);
+        }
+    }
+
+    private static String message(Exception exception) {
+        String message = exception.getMessage();
+        return message == null || message.isBlank() ? exception.getClass().getSimpleName() : message;
+    }
+
+    private static final class LatestFile {
+        private int schema;
+        private String version;
+        private Map<String, LatestAsset> assets = new LinkedHashMap<>();
+    }
+
+    private static final class LatestAsset {
+        private String url;
+        private String sha512;
+        private Long size;
+    }
+}
