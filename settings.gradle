@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        // Google's Maven Central mirror avoids HTTP 429 from repo.maven.apache.org in CI
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         gradlePluginPortal()
         maven { url = 'https://maven.minecraftforge.net/' }
         maven { url = 'https://maven.neoforged.net/releases' }

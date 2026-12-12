@@ -1,5 +1,6 @@
 buildscript {
     repositories {
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         gradlePluginPortal()
         maven { url = 'https://maven.fabricmc.net/' }
     }
@@ -10,6 +11,7 @@ buildscript {
 }
 
 repositories {
+    maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
     maven { url = 'https://libraries.minecraft.net/' }
     maven { url = 'https://maven.fabricmc.net/' }

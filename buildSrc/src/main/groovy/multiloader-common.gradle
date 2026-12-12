@@ -9,6 +9,8 @@ group = mod_group_id
 version = mod_version
 
 repositories {
+    // Google's Maven Central mirror avoids HTTP 429 from repo.maven.apache.org in CI
+    maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
     maven { url = 'https://libraries.minecraft.net/' }
     maven { url = 'https://maven.minecraftforge.net' }
