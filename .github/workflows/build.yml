@@ -1,0 +1,147 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: ':forge:1.20.1'
+            path: 'forge/versions/1.20.1/build/libs'
+          - target: ':fabric:1.20.1'
+            path: 'fabric/versions/1.20.1/build/libs'
+          - target: ':fabric:1.21.1'
+            path: 'fabric/versions/1.21.1/build/libs'
+          - target: ':fabric:26.1'
+            path: 'fabric/versions/26.1/build/libs'
+          - target: ':fabric:26.2'
+            path: 'fabric/versions/26.2/build/libs'
+          - target: ':fabric:26.3'
+            path: 'fabric/versions/26.3/build/libs'
+          - target: ':neoforge:1.21.1'
+            path: 'neoforge/versions/1.21.1/build/libs'
+          - target: ':neoforge:26.1'
+            path: 'neoforge/versions/26.1/build/libs'
+          - target: ':neoforge:26.2'
+            path: 'neoforge/versions/26.2/build/libs'
+          - target: ':neoforge:26.3'
+            path: 'neoforge/versions/26.3/build/libs'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        shell: bash
+        run: |
+          version="1.0.0"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          ./gradlew "${{ matrix.target }}:build" -Pmod_version="${version}" --console=plain
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            ${{ matrix.path }}/*.jar
+            !${{ matrix.path }}/*sources.jar
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download jars
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "${GITHUB_REF_NAME}" dist/*.jar \
+            --title "AutoSync ${version}" \
+            --notes "AutoSync ${version}"
+
+      - name: Update latest.json
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import glob
+          import hashlib
+          import json
+          import os
+          import re
+
+          tag = os.environ['TAG']
+          version = os.environ['VERSION'].removeprefix('v')
+          assets = {}
+
+          for path in sorted(glob.glob('dist/*.jar')):
+              name = os.path.basename(path)
+              match = re.match(r'autosync-(forge|fabric|neoforge)-(\d+\.\d+(?:\.\d+)?)-.*\.jar$', name)
+              if not match:
+                  continue
+              key = f'{match.group(1)}-{match.group(2)}'
+              with open(path, 'rb') as handle:
+                  digest = hashlib.sha512(handle.read()).hexdigest()
+              assets[key] = {
+                  'url': f'https://github.com/CoolModpacker/AutoSync/releases/download/{tag}/{name}',
+                  'sha512': digest,
+                  'size': os.path.getsize(path),
+              }
+
+          if not assets:
+              raise SystemExit('no jars found')
+
+          data = {'schema': 1, 'version': version, 'assets': assets}
+          with open('latest.json', 'w', encoding='utf-8') as handle:
+              json.dump(data, handle, ensure_ascii=False, indent=2)
+              handle.write('\n')
+          print(f'latest.json: {len(assets)} assets, version {version}')
+          PY
+
+          git config user.name CoolModpacker
+          git config user.email 368002812+CoolModpacker@users.noreply.github.com
+          git add latest.json
+          git commit -m "Update latest.json for ${VERSION#v} [skip ci]"
+          git push
