@@ -4,7 +4,6 @@ import dev.coolmodpacker.autosync.core.ModListExporter;
 import dev.coolmodpacker.autosync.core.State;
 import dev.coolmodpacker.autosync.platform.PlatformHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -18,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-public class ModListScreen extends Screen {
+public class ModListScreen extends BaseScreen {
 
     private final Screen parent;
     private final State state;
@@ -133,10 +132,9 @@ public class ModListScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, "Список файлов mods", this.width / 2, 18, 0xFFFFFF);
-        graphics.drawCenteredString(this.font, "Всего: " + this.files.size(), this.width / 2, 32, 0xAAAAAA);
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, "Список файлов mods", this.width / 2, 18, 0xFFFFFF);
+        graphics.centeredText(this.font, "Всего: " + this.files.size(), this.width / 2, 32, 0xAAAAAA);
         int top = 50;
         int pageSize = pageSize();
         int from = this.page * pageSize;
@@ -146,20 +144,20 @@ public class ModListScreen extends Screen {
             int y = top + (i - from) * 13;
             String name = UiText.shortText(file.getFileName().toString(), 48);
             String size = formatBytes(sizeOf(file));
-            graphics.drawString(this.font, name, 20, y, 0xDDDDDD, false);
-            graphics.drawString(this.font, size, this.width - 20 - this.font.width(size), y, 0x888888, false);
+            graphics.text(this.font, name, 20, y, 0xDDDDDD, false);
+            graphics.text(this.font, size, this.width - 20 - this.font.width(size), y, 0x888888, false);
         }
         if (this.files.isEmpty()) {
-            graphics.drawCenteredString(this.font, "Папка mods пуста или не найдена",
+            graphics.centeredText(this.font, "Папка mods пуста или не найдена",
                 this.width / 2, top, 0xAAAAAA);
         }
         int pages = pageCount();
         if (pages > 1) {
-            graphics.drawCenteredString(this.font, "Страница " + (this.page + 1) + " из " + pages,
+            graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages,
                 this.width / 2, this.height - 48, 0xAAAAAA);
         }
         if (this.status != null) {
-            graphics.drawCenteredString(this.font, UiText.shortText(this.status, 62),
+            graphics.centeredText(this.font, UiText.shortText(this.status, 62),
                 this.width / 2, this.height - 66, this.status.startsWith("Ошибка") ? 0xFF5555 : 0x55FF55);
         }
     }

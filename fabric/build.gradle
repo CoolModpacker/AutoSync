@@ -9,8 +9,24 @@ buildscript {
     }
 }
 
+repositories {
+    mavenCentral()
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
 def remap = !stonecutter.eval(minecraft_version, '>=26.1')
 apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+def arm64 = System.getProperty('os.arch', '').toLowerCase() in ['aarch64', 'arm64']
+if (!remap && arm64) {
+    // Mojang's patched FreeType has no Linux ARM64 natives; the regular LWJGL build does.
+    def freetypeVersion = stonecutter.eval(minecraft_version, '>=26.3') ? '3.4.3' : '3.4.1'
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute module('org.lwjgl:lwjgl-freetype') using module("org.lwjgl:lwjgl-freetype:${freetypeVersion}")
+        }
+    }
+}
 apply plugin: 'multiloader-loader'
 
 dependencies {

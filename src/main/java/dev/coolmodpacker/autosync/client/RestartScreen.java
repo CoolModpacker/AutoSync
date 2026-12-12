@@ -3,7 +3,6 @@ package dev.coolmodpacker.autosync.client;
 import dev.coolmodpacker.autosync.core.ApplyResult;
 import dev.coolmodpacker.autosync.core.State;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -11,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RestartScreen extends Screen {
+public class RestartScreen extends BaseScreen {
 
     private final Screen parent;
     private final State state;
@@ -43,9 +42,8 @@ public class RestartScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, "Нужен перезапуск игры",
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, "Нужен перезапуск игры",
             this.width / 2, 24, 0xFFFF55);
         List<String> lines = new ArrayList<>();
         lines.add(this.result.message);
@@ -66,7 +64,7 @@ public class RestartScreen extends Screen {
                 if (y > this.height - 58) {
                     break;
                 }
-                graphics.drawCenteredString(this.font, wrapped, this.width / 2, y, 0xDDDDDD);
+                graphics.centeredText(this.font, wrapped, this.width / 2, y, 0xDDDDDD);
                 y += 12;
             }
         }

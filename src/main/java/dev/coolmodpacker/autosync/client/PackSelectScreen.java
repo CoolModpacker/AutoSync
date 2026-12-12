@@ -12,7 +12,6 @@ import dev.coolmodpacker.autosync.core.UpdateEngine;
 import dev.coolmodpacker.autosync.core.Version;
 import dev.coolmodpacker.autosync.platform.PlatformHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -20,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-public class PackSelectScreen extends Screen {
+public class PackSelectScreen extends BaseScreen {
 
     private final Screen parent;
     private final State state;
@@ -88,9 +87,8 @@ public class PackSelectScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, "Выбор сборки CoolModpacker",
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, "Выбор сборки CoolModpacker",
             this.width / 2, 18, 0xFFFFFF);
         String text = this.status;
         if (text == null) {
@@ -101,12 +99,12 @@ public class PackSelectScreen extends Screen {
             }
         }
         if (text != null) {
-            graphics.drawCenteredString(this.font, UiText.shortText(text, 58),
+            graphics.centeredText(this.font, UiText.shortText(text, 58),
                 this.width / 2, 34, 0xFFFF55);
         }
         int pages = pageCount();
         if (pages > 1) {
-            graphics.drawCenteredString(this.font, "Страница " + (this.page + 1) + " из " + pages,
+            graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages,
                 this.width / 2, this.height - 44, 0xAAAAAA);
         }
     }

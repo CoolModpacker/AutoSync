@@ -1,6 +1,5 @@
 package dev.coolmodpacker.autosync.client;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -8,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MessageScreen extends Screen {
+public class MessageScreen extends BaseScreen {
 
     private final Screen parent;
     private final String heading;
@@ -28,16 +27,15 @@ public class MessageScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.heading, this.width / 2, 24, 0xFFFFFF);
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, this.heading, this.width / 2, 24, 0xFFFFFF);
         int y = 50;
         for (String line : this.lines) {
             for (String wrapped : UiText.wrap(line, 60)) {
                 if (y > this.height - 58) {
                     break;
                 }
-                graphics.drawCenteredString(this.font, wrapped, this.width / 2, y, 0xDDDDDD);
+                graphics.centeredText(this.font, wrapped, this.width / 2, y, 0xDDDDDD);
                 y += 12;
             }
         }

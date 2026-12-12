@@ -4,13 +4,12 @@ import dev.coolmodpacker.autosync.core.ApplyResult;
 import dev.coolmodpacker.autosync.core.ProgressListener;
 import dev.coolmodpacker.autosync.core.State;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
 
-public class ProgressScreen extends Screen {
+public class ProgressScreen extends BaseScreen {
 
     @FunctionalInterface
     public interface Task {
@@ -84,10 +83,9 @@ public class ProgressScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.heading, this.width / 2, 24, 0xFFFFFF);
-        graphics.drawCenteredString(this.font, this.message, this.width / 2, 60, 0xDDDDDD);
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, this.heading, this.width / 2, 24, 0xFFFFFF);
+        graphics.centeredText(this.font, this.message, this.width / 2, 60, 0xDDDDDD);
 
         int barWidth = Math.min(260, this.width - 50);
         int x = this.width / 2 - barWidth / 2;
@@ -107,8 +105,8 @@ public class ProgressScreen extends Screen {
         } else {
             progress = formatBytes(this.done);
         }
-        graphics.drawCenteredString(this.font, progress, this.width / 2, y + 18, 0xAAAAAA);
-        graphics.drawCenteredString(this.font, "Не закрывайте игру во время обновления",
+        graphics.centeredText(this.font, progress, this.width / 2, y + 18, 0xAAAAAA);
+        graphics.centeredText(this.font, "Не закрывайте игру во время обновления",
             this.width / 2, y + 42, 0xFFFF55);
     }
 

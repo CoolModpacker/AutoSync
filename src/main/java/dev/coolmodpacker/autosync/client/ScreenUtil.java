@@ -11,11 +11,23 @@ public final class ScreenUtil {
     public static void setScreen(Screen screen) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft != null) {
-            minecraft.setScreen(screen);
+            //? if >=26.2 {
+            minecraft.gui.setScreen(screen);
+            //?} else {
+            /*minecraft.setScreen(screen);
+            *///?}
         }
     }
 
     public static Screen currentScreen() {
-        return Minecraft.getInstance() == null ? null : Minecraft.getInstance().screen;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null) {
+            return null;
+        }
+        //? if >=26.2 {
+        return minecraft.gui.screen();
+        //?} else {
+        /*return minecraft.screen;
+        *///?}
     }
 }

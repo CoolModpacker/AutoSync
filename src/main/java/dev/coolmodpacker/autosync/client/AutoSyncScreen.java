@@ -9,7 +9,6 @@ import dev.coolmodpacker.autosync.core.State;
 import dev.coolmodpacker.autosync.core.StateStore;
 import dev.coolmodpacker.autosync.core.UpdateEngine;
 import dev.coolmodpacker.autosync.platform.PlatformHelper;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -18,7 +17,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AutoSyncScreen extends Screen {
+public class AutoSyncScreen extends BaseScreen {
 
     private final Screen parent;
     private final State state;
@@ -315,14 +314,13 @@ public class AutoSyncScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, "AutoSync", this.width / 2, 18, 0xFFFFFF);
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, "AutoSync", this.width / 2, 18, 0xFFFFFF);
         for (Line line : this.lines) {
             if (line.centered) {
-                graphics.drawCenteredString(this.font, line.text, this.width / 2, line.y, line.color);
+                graphics.centeredText(this.font, line.text, this.width / 2, line.y, line.color);
             } else {
-                graphics.drawString(this.font, line.text, 20, line.y, line.color, false);
+                graphics.text(this.font, line.text, 20, line.y, line.color, false);
             }
         }
     }

@@ -1,0 +1,36 @@
+package dev.coolmodpacker.autosync.client;
+
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+//? if >=26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
+
+/**
+ * Compatibility base for screens. Minecraft 26.x replaced {@code render}
+ * with {@code extractRenderState} and renamed the drawing methods.
+ */
+public abstract class BaseScreen extends Screen {
+
+    protected BaseScreen(Component title) {
+        super(title);
+    }
+
+    protected abstract void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick);
+
+    //? if >=26.1 {
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        renderContent(new UiGraphics(graphics), mouseX, mouseY, partialTick);
+    }
+    //?} else {
+    /*@Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderContent(new UiGraphics(graphics), mouseX, mouseY, partialTick);
+    }
+    *///?}
+}
