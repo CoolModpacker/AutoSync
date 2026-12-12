@@ -20,24 +20,34 @@ jobs:
       matrix:
         include:
           - target: ':forge:1.20.1'
+            artifact: 'forge-1.20.1'
             path: 'forge/versions/1.20.1/build/libs'
           - target: ':fabric:1.20.1'
+            artifact: 'fabric-1.20.1'
             path: 'fabric/versions/1.20.1/build/libs'
           - target: ':fabric:1.21.1'
+            artifact: 'fabric-1.21.1'
             path: 'fabric/versions/1.21.1/build/libs'
           - target: ':fabric:26.1'
+            artifact: 'fabric-26.1'
             path: 'fabric/versions/26.1/build/libs'
           - target: ':fabric:26.2'
+            artifact: 'fabric-26.2'
             path: 'fabric/versions/26.2/build/libs'
           - target: ':fabric:26.3'
+            artifact: 'fabric-26.3'
             path: 'fabric/versions/26.3/build/libs'
           - target: ':neoforge:1.21.1'
+            artifact: 'neoforge-1.21.1'
             path: 'neoforge/versions/1.21.1/build/libs'
           - target: ':neoforge:26.1'
+            artifact: 'neoforge-26.1'
             path: 'neoforge/versions/26.1/build/libs'
           - target: ':neoforge:26.2'
+            artifact: 'neoforge-26.2'
             path: 'neoforge/versions/26.2/build/libs'
           - target: ':neoforge:26.3'
+            artifact: 'neoforge-26.3'
             path: 'neoforge/versions/26.3/build/libs'
     steps:
       - name: Checkout
@@ -64,7 +74,7 @@ jobs:
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}
+          name: ${{ matrix.artifact }}
           path: |
             ${{ matrix.path }}/*.jar
             !${{ matrix.path }}/*sources.jar
