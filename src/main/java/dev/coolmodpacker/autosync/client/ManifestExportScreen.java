@@ -41,14 +41,14 @@ public class ManifestExportScreen extends BaseScreen {
         this.version = new EditBox(this.font, x, 48, width, 20, Component.literal("Версия"));
         this.version.setMaxLength(32);
         this.version.setValue("1.0.0");
-        this.version.setHint(Component.literal("Версия сборки, например 1.0.0"));
+        EditBoxes.hint(this.version, Component.literal("Версия сборки, например 1.0.0"));
         this.addRenderableWidget(this.version);
 
-        Button export = Button.builder(Component.literal("Экспорт"), button -> export())
+        Button export = Buttons.builder(Component.literal("Экспорт"), button -> export())
             .bounds(x, 76, width, 20).build();
         export.active = this.result != null && !this.busy;
         this.addRenderableWidget(export);
-        this.addRenderableWidget(Button.builder(Component.literal("Закрыть"), button ->
+        this.addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(x, this.height - 28, width, 20).build());
     }

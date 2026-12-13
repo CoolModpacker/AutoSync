@@ -49,11 +49,11 @@ public class PackDetailsScreen extends BaseScreen {
         int width = Math.min(130, (this.width - 30) / 3);
         int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
-        Button install = Button.builder(Component.literal(installLabel()), button -> install())
+        Button install = Buttons.builder(Component.literal(installLabel()), button -> install())
             .bounds(left, bottom, width, 20).build();
         install.active = this.definition != null && this.variant != null && !this.installing;
         addRenderableWidget(install);
-        Button screenshots = Button.builder(Component.literal("Скриншоты"), button -> {
+        Button screenshots = Buttons.builder(Component.literal("Скриншоты"), button -> {
             List<String> urls = images();
             if (!urls.isEmpty()) {
                 ScreenUtil.setScreen(new ImageScreen(this, info.displayName(), urls, 0));
@@ -61,7 +61,7 @@ public class PackDetailsScreen extends BaseScreen {
         }).bounds(left + width + gap, bottom, width, 20).build();
         screenshots.active = !images().isEmpty();
         addRenderableWidget(screenshots);
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left + (width + gap) * 2, bottom, width, 20).build());
     }

@@ -22,7 +22,7 @@ public class MessageScreen extends BaseScreen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button -> ScreenUtil.setScreen(this.parent))
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button -> ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 100, this.height - 34, 200, 20).build());
     }
 

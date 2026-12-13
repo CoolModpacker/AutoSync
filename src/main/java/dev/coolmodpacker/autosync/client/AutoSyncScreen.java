@@ -170,20 +170,20 @@ public class AutoSyncScreen extends BaseScreen {
         int right = left + width + gap;
         int row1 = bottom - 24;
 
-        addRenderableWidget(Button.builder(Component.literal("Список модов"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Список модов"), button ->
             ScreenUtil.setScreen(new ModListScreen(this, this.state)))
             .bounds(left, row1, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Проверить снова"), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal("Проверить снова"), button -> {
             this.checked = false;
             this.checking = false;
             this.result = null;
             this.localError = null;
             this.rebuildWidgets();
         }).bounds(right, row1, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, bottom, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(this.state.selectedPack == null
+        addRenderableWidget(Buttons.builder(Component.literal(this.state.selectedPack == null
             ? "Установить сборку" : "Сменить сборку"), button ->
             ScreenUtil.setScreen(new PackSelectScreen(this, this.state)))
             .bounds(right, bottom, width, 20).build());
@@ -194,9 +194,9 @@ public class AutoSyncScreen extends BaseScreen {
         int width = Math.min(150, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Button.builder(Component.literal("Обновить"), button -> onUpdate.run())
+        addRenderableWidget(Buttons.builder(Component.literal("Обновить"), button -> onUpdate.run())
             .bounds(left, y, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Игнорировать"), button -> onIgnore.run())
+        addRenderableWidget(Buttons.builder(Component.literal("Игнорировать"), button -> onIgnore.run())
             .bounds(left + width + gap, y, width, 20).build());
     }
 

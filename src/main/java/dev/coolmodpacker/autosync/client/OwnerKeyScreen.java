@@ -44,15 +44,15 @@ public class OwnerKeyScreen extends BaseScreen {
         int width = Math.min(150, (this.width - 40 - gap) / 2);
         int left = this.width / 2 - width - gap / 2;
         int y = this.height - 52;
-        Button verify = Button.builder(Component.literal("Проверить подпись"), button -> verify())
+        Button verify = Buttons.builder(Component.literal("Проверить подпись"), button -> verify())
             .bounds(left, y, width, 20).build();
         verify.active = this.hasKey && !this.verifying;
         addRenderableWidget(verify);
-        Button copy = Button.builder(Component.literal("Скопировать keyId"), button -> copy())
+        Button copy = Buttons.builder(Component.literal("Скопировать keyId"), button -> copy())
             .bounds(left + width + gap, y, width, 20).build();
         copy.active = this.keyId != null;
         addRenderableWidget(copy);
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 80, this.height - 28, 160, 20).build());
     }

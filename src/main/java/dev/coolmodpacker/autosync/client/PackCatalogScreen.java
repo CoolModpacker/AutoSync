@@ -56,19 +56,19 @@ public class PackCatalogScreen extends BaseScreen {
         int width = Math.max(90, (this.width - 40 - gap * 2) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
         int y = 30;
-        addRenderableWidget(Button.builder(Component.literal("Автор: " + shortLabel(this.authorFilter)),
+        addRenderableWidget(Buttons.builder(Component.literal("Автор: " + shortLabel(this.authorFilter)),
             button -> {
                 this.authorFilter = cycle(this.authorFilter, authorOptions());
                 this.page = 0;
                 this.rebuildWidgets();
             }).bounds(left, y, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Загрузчик: " + shortLabel(this.loaderFilter)),
+        addRenderableWidget(Buttons.builder(Component.literal("Загрузчик: " + shortLabel(this.loaderFilter)),
             button -> {
                 this.loaderFilter = cycle(this.loaderFilter, loaderOptions());
                 this.page = 0;
                 this.rebuildWidgets();
             }).bounds(left + width + gap, y, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Игра: " + shortLabel(this.minecraftFilter)),
+        addRenderableWidget(Buttons.builder(Component.literal("Игра: " + shortLabel(this.minecraftFilter)),
             button -> {
                 this.minecraftFilter = cycle(this.minecraftFilter, minecraftOptions());
                 this.page = 0;
@@ -77,12 +77,12 @@ public class PackCatalogScreen extends BaseScreen {
 
         int secondWidth = Math.max(110, (this.width - 40 - gap) / 2);
         int secondLeft = this.width / 2 - (secondWidth * 2 + gap) / 2;
-        addRenderableWidget(Button.builder(Component.literal("Сортировка: " + this.sortMode), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal("Сортировка: " + this.sortMode), button -> {
             this.sortMode = nextSort(this.sortMode);
             this.page = 0;
             this.rebuildWidgets();
         }).bounds(secondLeft, y + 24, secondWidth, 20).build());
-        Button compatible = Button.builder(Component.literal(this.compatibleOnly
+        Button compatible = Buttons.builder(Component.literal(this.compatibleOnly
             ? "Только совместимые" : "Все версии игры"), button -> {
             this.compatibleOnly = !this.compatibleOnly;
             this.page = 0;
@@ -107,7 +107,7 @@ public class PackCatalogScreen extends BaseScreen {
             int y = 86 + row * 52;
             String label = UiText.shortText(pack.displayName()
                 + (pack.version == null ? "" : "  " + pack.version), 48);
-            addRenderableWidget(Button.builder(Component.literal(label), button -> open(pack))
+            addRenderableWidget(Buttons.builder(Component.literal(label), button -> open(pack))
                 .bounds(x + 22, y, cardWidth - 22, 20).build());
         }
     }
@@ -118,12 +118,12 @@ public class PackCatalogScreen extends BaseScreen {
         int width = Math.min(150, (this.width - 30) / 3);
         int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
         List<PackInfo> visible = visiblePacks();
         int pages = pageCount(visible.size());
-        Button previous = Button.builder(Component.literal("Раньше"), button -> {
+        Button previous = Buttons.builder(Component.literal("Раньше"), button -> {
             if (this.page > 0) {
                 this.page--;
                 this.rebuildWidgets();
@@ -131,7 +131,7 @@ public class PackCatalogScreen extends BaseScreen {
         }).bounds(left + width + gap, y, width, 20).build();
         previous.active = this.page > 0;
         addRenderableWidget(previous);
-        Button next = Button.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
             if (this.page + 1 < pageCount(visible.size())) {
                 this.page++;
                 this.rebuildWidgets();

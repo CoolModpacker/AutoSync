@@ -26,17 +26,17 @@ public class AnalysisReportScreen extends BaseScreen {
         int gap = 4;
         int width = Math.min(120, (this.width - 30 - gap * 2) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
-        addRenderableWidget(Button.builder(Component.literal("Проблемы"), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal("Проблемы"), button -> {
             this.tab = "Проблемы";
             this.page = 0;
             this.rebuildWidgets();
         }).bounds(left, 30, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Моды"), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal("Моды"), button -> {
             this.tab = "Моды";
             this.page = 0;
             this.rebuildWidgets();
         }).bounds(left + width + gap, 30, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Обновления"), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal("Обновления"), button -> {
             this.tab = "Обновления";
             this.page = 0;
             this.rebuildWidgets();
@@ -46,7 +46,7 @@ public class AnalysisReportScreen extends BaseScreen {
         int bottomWidth = Math.min(140, (this.width - 30) / 2);
         int bottomLeft = this.width / 2 - bottomWidth - 2;
         int pages = pages();
-        Button previous = Button.builder(Component.literal("Раньше"), button -> {
+        Button previous = Buttons.builder(Component.literal("Раньше"), button -> {
             if (this.page > 0) {
                 this.page--;
                 this.rebuildWidgets();
@@ -54,7 +54,7 @@ public class AnalysisReportScreen extends BaseScreen {
         }).bounds(bottomLeft, bottom, bottomWidth, 20).build();
         previous.active = this.page > 0;
         addRenderableWidget(previous);
-        Button next = Button.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
             if (this.page + 1 < pages) {
                 this.page++;
                 this.rebuildWidgets();
@@ -62,7 +62,7 @@ public class AnalysisReportScreen extends BaseScreen {
         }).bounds(bottomLeft + bottomWidth + 4, bottom, bottomWidth, 20).build();
         next.active = this.page + 1 < pages;
         addRenderableWidget(next);
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
     }

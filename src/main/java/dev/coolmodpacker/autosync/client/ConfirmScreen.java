@@ -36,12 +36,12 @@ public class ConfirmScreen extends BaseScreen {
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
         int y = this.height - 34;
-        addRenderableWidget(Button.builder(Component.literal(this.confirmLabel), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal(this.confirmLabel), button -> {
             if (this.onConfirm != null) {
                 this.onConfirm.run();
             }
         }).bounds(left, y, width, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(this.cancelLabel), button -> {
+        addRenderableWidget(Buttons.builder(Component.literal(this.cancelLabel), button -> {
             if (this.onCancel != null) {
                 this.onCancel.run();
             } else {

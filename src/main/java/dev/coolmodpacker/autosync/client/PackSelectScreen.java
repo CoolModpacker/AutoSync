@@ -61,7 +61,7 @@ public class PackSelectScreen extends BaseScreen {
                 label += " — " + pack.description;
             }
             label = UiText.shortText(label, 48);
-            addRenderableWidget(Button.builder(Component.literal(label), button -> selectPack(pack))
+            addRenderableWidget(Buttons.builder(Component.literal(label), button -> selectPack(pack))
                 .bounds(x, 52 + (i - from) * 24, buttonWidth, 20).build());
         }
     }
@@ -72,11 +72,11 @@ public class PackSelectScreen extends BaseScreen {
         int width = Math.min(170, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
         int pages = pageCount();
-        Button next = Button.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
             if (this.page + 1 < pageCount()) {
                 this.page++;
                 this.rebuildWidgets();

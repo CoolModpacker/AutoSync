@@ -33,6 +33,7 @@ public final class PackIcons {
     public static final long MAX_SCREENSHOT = 8L * 1024 * 1024;
 
     private static final Map<String, Object> TEXTURES = new HashMap<>();
+    private static final Map<Object, int[]> SIZES = new HashMap<>();
     private static final Set<String> PENDING = new HashSet<>();
     private static final Set<String> FAILED = new HashSet<>();
 
@@ -62,10 +63,18 @@ public final class PackIcons {
         return null;
     }
 
+    static int[] size(Object texture) {
+        return texture == null ? null : SIZES.get(texture);
+    }
+
     private static void download(String cacheKey, String url, long maxBytes) {
         try {
             byte[] bytes = Http.getBytes(url, maxBytes);
+            //? if >=1.20 {
             NativeImage image = NativeImage.read(bytes);
+            //?} else {
+            /*NativeImage image = NativeImage.read(new java.io.ByteArrayInputStream(bytes));
+            *///?}
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft == null) {
                 image.close();
@@ -82,6 +91,8 @@ public final class PackIcons {
 
     private static void register(String cacheKey, NativeImage image, byte[] bytes, Minecraft minecraft) {
         try {
+            int imageWidth = image.getWidth();
+            int imageHeight = image.getHeight();
             Object id;
             //? if >=26.4 {
             id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "packicon/" + key(cacheKey));
@@ -99,6 +110,7 @@ public final class PackIcons {
             DynamicTexture texture = new DynamicTexture(image);
             minecraft.getTextureManager().register((ResourceLocation) id, texture);
             *///?}
+            SIZES.put(id, new int[] {imageWidth, imageHeight});
             TEXTURES.put(cacheKey, id);
         } catch (Exception exception) {
             try {

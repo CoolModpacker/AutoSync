@@ -63,10 +63,10 @@ public class ModListScreen extends BaseScreen {
         int width = Math.min(170, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
-        Button export = Button.builder(Component.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
+        Button export = Buttons.builder(Component.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
             export())
             .bounds(left + width + gap, y, width, 20).build();
         export.active = !this.exporting;
@@ -74,13 +74,13 @@ public class ModListScreen extends BaseScreen {
 
         int pages = pageCount();
         if (pages > 1) {
-            addRenderableWidget(Button.builder(Component.literal("◀"), button -> {
+            addRenderableWidget(Buttons.builder(Component.literal("◀"), button -> {
                 if (this.page > 0) {
                     this.page--;
                     this.rebuildWidgets();
                 }
             }).bounds(left, y - 24, 24, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("▶"), button -> {
+            addRenderableWidget(Buttons.builder(Component.literal("▶"), button -> {
                 if (this.page + 1 < pageCount()) {
                     this.page++;
                     this.rebuildWidgets();

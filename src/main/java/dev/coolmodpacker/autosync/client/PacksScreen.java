@@ -37,18 +37,18 @@ public class PacksScreen extends BaseScreen {
         int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
         int y = 40;
-        addRenderableWidget(Button.builder(Component.literal("Сборки"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Сборки"), button ->
             ScreenUtil.setScreen(new PackCatalogScreen(this, this.state)))
             .bounds(left, y, width, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("Публикации"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Публикации"), button ->
             ScreenUtil.setScreen(new PublicationsScreen(this, this.state)))
             .bounds(left + width + gap, y, width, 24).build());
-        addRenderableWidget(Button.builder(Component.literal("AM"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("AM"), button ->
             ScreenUtil.setScreen(new AnalysisScreen(this, this.state)))
             .bounds(left + (width + gap) * 2, y, width, 24).build());
 
         int bottom = this.height - 30;
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 90, bottom, 180, 20).build());
 

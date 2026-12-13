@@ -2,13 +2,13 @@ package dev.coolmodpacker.autosync.mixin.client;
 
 import dev.coolmodpacker.autosync.Constants;
 import dev.coolmodpacker.autosync.client.AutoSyncClient;
+import dev.coolmodpacker.autosync.client.Buttons;
 import net.minecraft.client.gui.components.Button;
 //? if >=1.21.1 {
 import net.minecraft.client.gui.components.SpriteIconButton;
 //?} else {
 /*import net.minecraft.client.gui.components.ImageButton;
 *///?}
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -63,22 +63,29 @@ public abstract class TitleScreenMixin extends Screen {
             .size(20, 20)
             .sprite(ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "upd"), 16, 16)
             .build();
+        *///?} else if >=1.20 {
+        /*button = new ImageButton(x, y, 20, 20, 0, 0, 20,
+            new ResourceLocation(Constants.MOD_ID, "textures/gui/upd_button.png"),
+            20, 40,
+            pressed -> AutoSyncClient.open(this));
         *///?} else {
         /*button = new ImageButton(x, y, 20, 20, 0, 0, 20,
             new ResourceLocation(Constants.MOD_ID, "textures/gui/upd_button.png"),
             20, 40,
             pressed -> AutoSyncClient.open(this),
+            (clicked, poseStack, mouseX, mouseY) -> this.renderTooltip(poseStack,
+                Component.literal("Проверить обновления AutoSync и сборки"), mouseX, mouseY),
             Component.literal("Проверить обновления"));
         *///?}
-        button.setPosition(x, y);
-        button.setTooltip(Tooltip.create(Component.literal("Проверить обновления AutoSync и сборки")));
+        Buttons.move(button, x, y);
+        Buttons.tooltip(button, Component.literal("Проверить обновления AutoSync и сборки"));
         this.addRenderableWidget(button);
 
-        Button packs = Button.builder(Component.literal("СБОРКИ"),
+        Button packs = Buttons.builder(Component.literal("СБОРКИ"),
                 pressed -> AutoSyncClient.openPacks(this))
             .bounds(packsX, packsY, packsWidth, 20)
+            .tooltip(Component.literal("Сборки, публикации и анализ"))
             .build();
-        packs.setTooltip(Tooltip.create(Component.literal("Сборки, публикации и анализ")));
         this.addRenderableWidget(packs);
 
         AutoSyncClient.maybePromptFirstRun(this);

@@ -36,7 +36,7 @@ public class PublicationHistoryScreen extends BaseScreen {
         int gap = 4;
         int width = Math.min(140, (this.width - 30) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
-        Button previous = Button.builder(Component.literal("Раньше"), button -> {
+        Button previous = Buttons.builder(Component.literal("Раньше"), button -> {
             if (this.page > 0) {
                 this.page--;
                 this.rebuildWidgets();
@@ -44,7 +44,7 @@ public class PublicationHistoryScreen extends BaseScreen {
         }).bounds(left, bottom, width, 20).build();
         previous.active = this.page > 0;
         addRenderableWidget(previous);
-        Button next = Button.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
             if (this.page + 1 < pages()) {
                 this.page++;
                 this.rebuildWidgets();
@@ -52,7 +52,7 @@ public class PublicationHistoryScreen extends BaseScreen {
         }).bounds(left + width + gap, bottom, width, 20).build();
         next.active = this.page + 1 < pages();
         addRenderableWidget(next);
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left + (width + gap) * 2, bottom, width, 20).build());
     }

@@ -50,7 +50,7 @@ public class PublishSubmitScreen extends BaseScreen {
         this.password = new EditBox(this.font, x, y, width, 20,
             Component.literal(update ? "Пароль ключа владельца" : "Новый пароль ключа"));
         this.password.setMaxLength(128);
-        this.password.setHint(Component.literal(update
+        EditBoxes.hint(this.password, Component.literal(update
             ? "Пароль от autosync-owner.key"
             : "Пароль ключа, не менее 8 символов"));
         this.addRenderableWidget(this.password);
@@ -59,14 +59,14 @@ public class PublishSubmitScreen extends BaseScreen {
         if (!this.update) {
             this.repeat = new EditBox(this.font, x, y, width, 20, Component.literal("Повтор пароля"));
             this.repeat.setMaxLength(128);
-            this.repeat.setHint(Component.literal("Повторите пароль ключа"));
+            EditBoxes.hint(this.repeat, Component.literal("Повторите пароль ключа"));
             this.addRenderableWidget(this.repeat);
             y += 24;
         }
 
         this.token = new EditBox(this.font, x, y, width, 20, Component.literal("GitHub token"));
         this.token.setMaxLength(255);
-        this.token.setHint(Component.literal("GitHub token с правом repo (classic)"));
+        EditBoxes.hint(this.token, Component.literal("GitHub token с правом repo (classic)"));
         String saved = PublicationStore.loadToken(PlatformHelper.getInstance().getGameDir());
         if (saved != null && !saved.trim().isEmpty()) {
             this.token.setValue(saved);
@@ -75,9 +75,9 @@ public class PublishSubmitScreen extends BaseScreen {
 
         y += 34;
         int buttonWidth = Math.min(150, (this.width - 40) / 2);
-        addRenderableWidget(Button.builder(Component.literal("Опубликовать"), button -> submit())
+        addRenderableWidget(Buttons.builder(Component.literal("Опубликовать"), button -> submit())
             .bounds(this.width / 2 + 2, this.height - 28, buttonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - buttonWidth - 2, this.height - 28, buttonWidth, 20).build());
     }

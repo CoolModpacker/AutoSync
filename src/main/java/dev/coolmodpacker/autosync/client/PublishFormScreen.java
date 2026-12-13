@@ -86,9 +86,9 @@ public class PublishFormScreen extends BaseScreen {
 
         int bottom = this.height - 28;
         int buttonWidth = Math.min(150, (this.width - 40) / 2);
-        addRenderableWidget(Button.builder(Component.literal("Далее"), button -> next())
+        addRenderableWidget(Buttons.builder(Component.literal("Далее"), button -> next())
             .bounds(this.width / 2 + 2, bottom, buttonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - buttonWidth - 2, bottom, buttonWidth, 20).build());
     }
@@ -96,7 +96,7 @@ public class PublishFormScreen extends BaseScreen {
     private EditBox field(int x, int y, int width, String hint, String value, int maxLength) {
         EditBox box = new EditBox(this.font, x, y, width, 20, Component.literal(hint));
         box.setMaxLength(maxLength);
-        box.setHint(Component.literal(hint));
+        EditBoxes.hint(box, Component.literal(hint));
         if (value != null) {
             box.setValue(value);
         }

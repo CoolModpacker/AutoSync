@@ -4,13 +4,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//?} else {
+//?} else if >=1.20 {
 /*import net.minecraft.client.gui.GuiGraphics;
+*///?} else {
+/*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 
 /**
  * Compatibility base for screens. Minecraft 26.x replaced {@code render}
- * with {@code extractRenderState} and renamed the drawing methods.
+ * with {@code extractRenderState} and renamed the drawing methods, while
+ * 1.19.2 still draws through a {@code PoseStack}.
  */
 public abstract class BaseScreen extends Screen {
 
@@ -33,11 +36,17 @@ public abstract class BaseScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderContent(new UiGraphics(graphics), mouseX, mouseY, partialTick);
     }
-    *///?} else {
+    *///?} else if >=1.20 {
     /*@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderContent(new UiGraphics(graphics), mouseX, mouseY, partialTick);
+    }
+    *///?} else {
+    /*@Override
+    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        super.render(poseStack, mouseX, mouseY, partialTick);
+        renderContent(new UiGraphics(poseStack), mouseX, mouseY, partialTick);
     }
     *///?}
 }

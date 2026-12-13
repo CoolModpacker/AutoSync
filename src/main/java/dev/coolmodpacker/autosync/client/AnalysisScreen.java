@@ -45,13 +45,13 @@ public class AnalysisScreen extends BaseScreen {
         int width = Math.min(160, (this.width - 40 - gap * 2) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
         int y = 32;
-        addRenderableWidget(Button.builder(Component.literal("Сканировать"), button -> scan())
+        addRenderableWidget(Buttons.builder(Component.literal("Сканировать"), button -> scan())
             .bounds(left, y, width, 20).build());
-        Button updates = Button.builder(Component.literal("Обновления модов"), button -> checkUpdates())
+        Button updates = Buttons.builder(Component.literal("Обновления модов"), button -> checkUpdates())
             .bounds(left + width + gap, y, width, 20).build();
         updates.active = this.result != null && !this.busy;
         addRenderableWidget(updates);
-        Button report = Button.builder(Component.literal("Подробный отчёт"), button -> {
+        Button report = Buttons.builder(Component.literal("Подробный отчёт"), button -> {
             if (this.result != null) {
                 ScreenUtil.setScreen(new AnalysisReportScreen(this, this.result));
             }
@@ -61,23 +61,23 @@ public class AnalysisScreen extends BaseScreen {
 
         int secondWidth = Math.min(150, (this.width - 40 - gap) / 2);
         int secondLeft = this.width / 2 - (secondWidth * 2 + gap) / 2;
-        addRenderableWidget(Button.builder(Component.literal("Отчёт JSON"), button -> writeReport(false))
+        addRenderableWidget(Buttons.builder(Component.literal("Отчёт JSON"), button -> writeReport(false))
             .bounds(secondLeft, y + 24, secondWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Отчёт HTML"), button -> writeReport(true))
+        addRenderableWidget(Buttons.builder(Component.literal("Отчёт HTML"), button -> writeReport(true))
             .bounds(secondLeft + secondWidth + gap, y + 24, secondWidth, 20).build());
 
         int thirdWidth = Math.min(150, (this.width - 40 - gap) / 2);
         int thirdLeft = this.width / 2 - (thirdWidth * 2 + gap) / 2;
-        Button manifest = Button.builder(Component.literal("Экспорт манифеста"), button ->
+        Button manifest = Buttons.builder(Component.literal("Экспорт манифеста"), button ->
             ScreenUtil.setScreen(new ManifestExportScreen(this, this.state, this.result)))
             .bounds(thirdLeft, y + 48, thirdWidth, 20).build();
         manifest.active = this.result != null;
         addRenderableWidget(manifest);
-        addRenderableWidget(Button.builder(Component.literal("Публикации"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Публикации"), button ->
             ScreenUtil.setScreen(new PublicationsScreen(this, this.state)))
             .bounds(thirdLeft + thirdWidth + gap, y + 48, thirdWidth, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 80, this.height - 28, 160, 20).build());
     }
