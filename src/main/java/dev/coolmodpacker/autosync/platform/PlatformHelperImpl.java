@@ -1,19 +1,24 @@
 package dev.coolmodpacker.autosync.platform;
 
-import java.util.Iterator;
-import java.util.ServiceLoader;
-
 final class PlatformHelperImpl {
-    static final PlatformHelper INSTANCE = load();
+    private static volatile PlatformHelper instance;
 
     private PlatformHelperImpl() {
     }
 
-    private static PlatformHelper load() {
-        Iterator<PlatformHelper> iterator = ServiceLoader.load(PlatformHelper.class).iterator();
-        if (iterator.hasNext()) {
-            return iterator.next();
+    static PlatformHelper get() {
+        PlatformHelper current = instance;
+        if (current == null) {
+            throw new IllegalStateException(
+                "PlatformHelper is not registered. The loader entrypoint must call PlatformHelper.setInstance first.");
         }
-        throw new RuntimeException("No PlatformHelper implementation found! Ensure your loader module provides one.");
+        return current;
+    }
+
+    static void set(PlatformHelper helper) {
+        if (helper == null) {
+            throw new IllegalArgumentException("PlatformHelper implementation must not be null");
+        }
+        instance = helper;
     }
 }

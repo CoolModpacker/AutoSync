@@ -4,8 +4,17 @@ import java.nio.file.Path;
 
 public interface PlatformHelper {
 
+    /**
+     * Registers the loader-specific implementation. Every loader entrypoint calls
+     * this before the shared code starts, so the mod does not depend on
+     * {@link java.util.ServiceLoader} at runtime.
+     */
+    static void setInstance(PlatformHelper helper) {
+        PlatformHelperImpl.set(helper);
+    }
+
     static PlatformHelper getInstance() {
-        return PlatformHelperImpl.INSTANCE;
+        return PlatformHelperImpl.get();
     }
 
     String getPlatformName();
