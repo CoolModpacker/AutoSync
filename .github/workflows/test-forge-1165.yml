@@ -1,6 +1,8 @@
 name: test-forge-1165
 
 on:
+  push:
+    branches: [ci-forge-1165]
   workflow_dispatch:
 
 permissions:
