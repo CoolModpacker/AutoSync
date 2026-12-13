@@ -23,6 +23,3 @@ displayTest="MATCH_VERSION"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
-
-[[mixins]]
-    config="${mod_id}-forge.mixins.json"

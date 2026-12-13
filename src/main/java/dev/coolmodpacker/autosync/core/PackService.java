@@ -13,6 +13,11 @@ public final class PackService {
     public static final String REGISTRY_REPO = "CoolModpacker/Packs";
     public static final String REGISTRY_BRANCH = "main";
     public static final String REGISTRY_PATH = "index.json";
+
+    public static final String COMMUNITY_REPO = "CoolModpacker/CommunityPacks";
+    public static final String COMMUNITY_BRANCH = "main";
+    public static final String COMMUNITY_INDEX_PATH = "index.json";
+
     public static final String SELF_REPO = "CoolModpacker/AutoSync";
     public static final String SELF_BRANCH = "main";
     public static final String SELF_PATH = "latest.json";
@@ -24,12 +29,67 @@ public final class PackService {
         return platform.getPlatformName().toLowerCase(Locale.ROOT) + "-" + platform.getMinecraftVersion();
     }
 
+    /**
+     * Loads both registries: the official packs from {@code CoolModpacker/Packs} and the
+     * community catalogue from {@code CoolModpacker/CommunityPacks}. A broken community
+     * registry never hides official packs.
+     */
     public static PackIndex fetchIndex() throws IOException, InterruptedException {
+        PackIndex result = new PackIndex();
+        Map<String, Boolean> seen = new LinkedHashMap<>();
+
+        PackIndex official = fetchOfficialIndex();
+        for (PackInfo pack : official.packs) {
+            if (pack == null || !pack.isValid()) {
+                continue;
+            }
+            pack.official = true;
+            pack.community = false;
+            if (pack.author == null || pack.author.isBlank()) {
+                pack.author = "CoolModpacker";
+            }
+            if (seen.putIfAbsent(pack.id, Boolean.TRUE) == null) {
+                result.packs.add(pack);
+            }
+        }
+
+        try {
+            PackIndex community = fetchCommunityIndex();
+            for (PackInfo pack : community.packs) {
+                if (pack == null || !pack.isValid()) {
+                    continue;
+                }
+                pack.official = false;
+                pack.community = true;
+                if (pack.repo == null || pack.repo.isBlank()) {
+                    pack.repo = COMMUNITY_REPO;
+                }
+                if (pack.branch == null || pack.branch.isBlank()) {
+                    pack.branch = COMMUNITY_BRANCH;
+                }
+                if (seen.putIfAbsent(pack.id, Boolean.TRUE) == null) {
+                    result.packs.add(pack);
+                }
+            }
+        } catch (Exception exception) {
+            Constants.LOGGER.warn("Каталог сообщества недоступен: {}", message(exception));
+        }
+
+        result.normalize();
+        return result;
+    }
+
+    public static PackIndex fetchOfficialIndex() throws IOException, InterruptedException {
         String url = GitHubUrls.raw(REGISTRY_REPO, REGISTRY_BRANCH, REGISTRY_PATH);
         PackIndex index = Json.read(Json.object(Http.getString(url)), PackIndex.class);
-        if (index.packs == null) {
-            index.packs = new java.util.ArrayList<>();
-        }
+        index.normalize();
+        return index;
+    }
+
+    public static PackIndex fetchCommunityIndex() throws IOException, InterruptedException {
+        String url = GitHubUrls.raw(COMMUNITY_REPO, COMMUNITY_BRANCH, COMMUNITY_INDEX_PATH);
+        PackIndex index = Json.read(Json.object(Http.getString(url)), PackIndex.class);
+        index.normalize();
         return index;
     }
 
@@ -37,8 +97,10 @@ public final class PackService {
         if (info == null || !info.isValid()) {
             throw new IOException("Некорректное описание сборки");
         }
-        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), "pack.json");
-        return Json.read(Json.object(Http.getString(url)), PackDefinition.class);
+        String url = GitHubUrls.resolve(info.baseRoot(), "pack.json");
+        PackDefinition definition = Json.read(Json.object(Http.getString(url)), PackDefinition.class);
+        definition.normalize();
+        return definition;
     }
 
     public static PackManifest fetchManifest(PackInfo info, PackVariant variant, String variantKey)
@@ -47,7 +109,7 @@ public final class PackService {
         if (path == null || path.isBlank()) {
             path = "manifests/" + variantKey + ".json";
         }
-        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), path);
+        String url = GitHubUrls.resolve(info.baseRoot(), path);
         PackManifest manifest = Json.read(Json.object(Http.getString(url)), PackManifest.class);
         if (manifest.files == null) {
             manifest.files = new java.util.ArrayList<>();
@@ -62,8 +124,25 @@ public final class PackService {
         if (path == null || path.isBlank()) {
             return null;
         }
-        String url = GitHubUrls.raw(info.repo, info.branchOrDefault(), path);
+        String url = GitHubUrls.resolve(info.baseRoot(), path);
         return Json.read(Json.object(Http.getString(url)), ModMeta.class);
+    }
+
+    public static String fetchText(PackInfo info, String path) throws IOException, InterruptedException {
+        if (info == null || path == null || path.isBlank()) {
+            return null;
+        }
+        return Http.getString(GitHubUrls.resolve(info.baseRoot(), path));
+    }
+
+    public static KeyFile fetchKey(PackInfo info) throws IOException, InterruptedException {
+        String text = fetchText(info, "key.json");
+        return text == null ? null : Json.read(Json.object(text), KeyFile.class);
+    }
+
+    public static ProofFile fetchProof(PackInfo info) throws IOException, InterruptedException {
+        String text = fetchText(info, "proof.json");
+        return text == null ? null : Json.read(Json.object(text), ProofFile.class);
     }
 
     public static CheckResult check(PlatformHelper platform, State state) {
@@ -188,5 +267,27 @@ public final class PackService {
         private String url;
         private String sha512;
         private Long size;
+    }
+
+    public static final class KeyFile {
+        public int schema;
+        public String packId;
+        public String keyId;
+        public String algorithm;
+        public String publicKey;
+        public String contact;
+        public String createdAt;
+        public String status;
+    }
+
+    public static final class ProofFile {
+        public int schema;
+        public String packId;
+        public String version;
+        public String keyId;
+        public String signedAt;
+        public String algorithm;
+        public Map<String, String> files = new LinkedHashMap<>();
+        public String signature;
     }
 }

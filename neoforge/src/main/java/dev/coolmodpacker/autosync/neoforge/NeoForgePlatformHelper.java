@@ -21,25 +21,25 @@ public class NeoForgePlatformHelper implements PlatformHelper {
 
     @Override
     public boolean isDevelopmentEnvironment() {
-        //? if <26.1
+        //? if <1.21.11
         //return !FMLEnvironment.production;
-        //? if >=26.1
+        //? if >=1.21.11
         return !FMLEnvironment.isProduction();
     }
 
     @Override
     public boolean isClient() {
-        //? if <26.1
+        //? if <1.21.11
         //return FMLEnvironment.dist.isClient();
-        //? if >=26.1
+        //? if >=1.21.11
         return FMLEnvironment.getDist().isClient();
     }
 
     @Override
     public boolean isServer() {
-        //? if <26.1
+        //? if <1.21.11
         //return FMLEnvironment.dist.isDedicatedServer();
-        //? if >=26.1
+        //? if >=1.21.11
         return FMLEnvironment.getDist().isDedicatedServer();
     }
 

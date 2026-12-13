@@ -16,7 +16,7 @@ public final class GitHubUrls {
         return rawRoot(repo, branch) + "/" + encodePath(path);
     }
 
-    public static String resolve(String rawRoot, String value) {
+    public static String resolve(String baseRoot, String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
@@ -24,7 +24,11 @@ public final class GitHubUrls {
         if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
             return trimmed;
         }
-        return rawRoot + "/" + encodePath(trimmed);
+        String root = baseRoot == null ? "" : baseRoot;
+        while (root.endsWith("/")) {
+            root = root.substring(0, root.length() - 1);
+        }
+        return root + "/" + encodePath(trimmed);
     }
 
     public static String encodePath(String path) {

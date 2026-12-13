@@ -75,7 +75,7 @@ public final class UpdateEngine {
                     if (expectedHash == null || expectedHash.isBlank()) {
                         throw new IOException("Нет SHA-512 для файла: " + planned.path);
                     }
-                    url = GitHubUrls.resolve(GitHubUrls.rawRoot(update.info.repo, update.info.branchOrDefault()), url);
+                    url = GitHubUrls.resolve(update.info.baseRoot(), url);
                     temporary = temporaryFile(gameDir);
                     Http.download(url, temporary, listener, planned.path);
                     String actualHash = Hashes.sha512(temporary);

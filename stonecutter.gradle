@@ -4,4 +4,4 @@ plugins {
     id 'org.jetbrains.gradle.plugin.idea-ext' version '1.2' apply false
 }
 
-stonecutter.active '26.3'
+stonecutter.active '26.4'

@@ -25,7 +25,9 @@ tasks.named('processResources', ProcessResources).configure {
         mod_authors            : mod_authors,
         mod_license            : mod_license,
         minecraft_version      : minecraft_version,
-        minecraft_version_range: "[${minecraft_version}]"
+        minecraft_version_range: project.hasProperty('minecraft_range')
+            ? project.property('minecraft_range')
+            : "[${minecraft_version}]"
     ]
     ['forge_version', 'forge_version_range', 'loader_version_range', 'neoforge_version_range', 'fabric_loader_range', 'minecraft_range', 'java_version'].each {
         if (project.hasProperty(it)) replaceProperties[it] = project.property(it)

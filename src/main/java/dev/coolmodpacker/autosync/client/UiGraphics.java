@@ -30,6 +30,14 @@ public final class UiGraphics {
     public void fill(int x1, int y1, int x2, int y2, int color) {
         this.delegate.fill(x1, y1, x2, y2, color);
     }
+
+    public void image(Object texture, int x, int y, int width, int height) {
+        if (texture == null || width <= 0 || height <= 0) {
+            return;
+        }
+        this.delegate.blit((net.minecraft.resources.Identifier) texture,
+            x, y, width, height, 0.0F, 1.0F, 0.0F, 1.0F);
+    }
     //?} else {
     /*private final GuiGraphics delegate;
 
@@ -48,5 +56,23 @@ public final class UiGraphics {
     public void fill(int x1, int y1, int x2, int y2, int color) {
         this.delegate.fill(x1, y1, x2, y2, color);
     }
+
+    //? if >=1.21.11 {
+    public void image(Object texture, int x, int y, int width, int height) {
+        if (texture == null || width <= 0 || height <= 0) {
+            return;
+        }
+        this.delegate.blit((net.minecraft.resources.Identifier) texture,
+            x, y, width, height, 0.0F, 1.0F, 0.0F, 1.0F);
+    }
+    //?} else {
+    public void image(Object texture, int x, int y, int width, int height) {
+        if (texture == null || width <= 0 || height <= 0) {
+            return;
+        }
+        this.delegate.blit((net.minecraft.resources.ResourceLocation) texture,
+            x, y, 0, 0, width, height);
+    }
+    //?}
     *///?}
 }

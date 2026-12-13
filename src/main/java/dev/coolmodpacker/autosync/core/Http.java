@@ -38,6 +38,33 @@ public final class Http {
         return response.body();
     }
 
+    public static String postJson(String url, String body) throws IOException, InterruptedException {
+        HttpRequest request = request(url)
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+            .build();
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        checkStatus(url, response.statusCode());
+        if (response.body().length() > MAX_TEXT_BYTES) {
+            throw new IOException("Ответ слишком большой: " + url);
+        }
+        return response.body();
+    }
+
+    public static byte[] getBytes(String url, long maxBytes) throws IOException, InterruptedException {
+        HttpRequest request = request(url)
+            .header("Accept", "*/*")
+            .GET()
+            .build();
+        HttpResponse<byte[]> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        checkStatus(url, response.statusCode());
+        if (response.body().length > maxBytes) {
+            throw new IOException("Ответ слишком большой: " + url);
+        }
+        return response.body();
+    }
+
     public static long download(String url, Path destination, ProgressListener listener, String label)
         throws IOException, InterruptedException {
         HttpRequest request = request(url)

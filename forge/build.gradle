@@ -1,48 +1,104 @@
 plugins {
-    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
     id 'multiloader-loader'
+    // Declared here because version subprojects do not inherit the root
+    // project's plugin classpath under Gradle 9. Only one is applied below.
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148' apply false
 }
 
-legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+def modern = stonecutter.eval(minecraft_version, '>=1.21.11')
 
-    parchment {
-        minecraftVersion = minecraft_version
-        mappingsVersion = parchment_version
-    }
+if (modern) {
+    apply plugin: 'net.minecraftforge.gradle'
 
-    mods {
-        create(mod_id) {
-            sourceSet sourceSets.main
+    minecraft {
+        if (stonecutter.eval(minecraft_version, '>=26.1')) {
+            // Patch releases of 26.x change the Minecraft artifact; an empty
+            // version lets the mavenizer pick mappings that match it.
+            mappings channel: 'official', version: ''
+        } else {
+            mappings channel: 'official', version: minecraft_version
+        }
+        runs {
+            configureEach {
+                workingDir = layout.projectDirectory.dir('run')
+                systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            }
+            register('client')
+            register('server') {
+                args '--nogui'
+            }
         }
     }
 
-    runs {
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            systemProperty 'forge.logging.console.level', 'debug'
-        }
-        client { client() }
-        server {
-            server()
-            programArgument '--nogui'
+    repositories {
+        minecraft.mavenizer(it)
+        maven fg.forgeMaven
+        maven fg.minecraftLibsMaven
+        mavenCentral()
+    }
+
+    dependencies {
+        def artifact = project.hasProperty('forge_artifact_version')
+            ? project.property('forge_artifact_version')
+            : "${minecraft_version}-${forge_version}"
+        implementation minecraft.dependency("net.minecraftforge:forge:${artifact}")
+        annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
+    }
+
+    tasks.named('jar', Jar).configure {
+        manifest {
+            attributes([
+                'MixinConfigs': "${mod_id}-forge.mixins.json"
+            ])
         }
     }
-}
+} else {
+    apply plugin: 'net.neoforged.moddev.legacyforge'
 
-dependencies {
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
+    legacyForge {
+        version = "${minecraft_version}-${forge_version}"
 
-mixin {
-    add sourceSets.main, "${mod_id}-forge.mixins.refmap.json"
-    config "${mod_id}-forge.mixins.json"
-}
+        if (project.hasProperty('parchment_version')) {
+            parchment {
+                minecraftVersion = minecraft_version
+                mappingsVersion = parchment_version
+            }
+        }
 
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-            'MixinConfigs': "${mod_id}-forge.mixins.json"
-        ])
+        mods {
+            create(mod_id) {
+                sourceSet sourceSets.main
+            }
+        }
+
+        runs {
+            configureEach {
+                systemProperty 'forge.logging.markers', 'REGISTRIES'
+                systemProperty 'forge.logging.console.level', 'debug'
+            }
+            client { client() }
+            server {
+                server()
+                programArgument '--nogui'
+            }
+        }
+    }
+
+    dependencies {
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    }
+
+    mixin {
+        add sourceSets.main, "${mod_id}-forge.mixins.refmap.json"
+        config "${mod_id}-forge.mixins.json"
+    }
+
+    tasks.named('jar', Jar).configure {
+        manifest {
+            attributes([
+                'MixinConfigs': "${mod_id}-forge.mixins.json"
+            ])
+        }
     }
 }

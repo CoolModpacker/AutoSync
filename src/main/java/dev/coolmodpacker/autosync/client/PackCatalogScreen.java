@@ -1,0 +1,418 @@
+package dev.coolmodpacker.autosync.client;
+
+import dev.coolmodpacker.autosync.core.PackIndex;
+import dev.coolmodpacker.autosync.core.PackInfo;
+import dev.coolmodpacker.autosync.core.PackService;
+import dev.coolmodpacker.autosync.core.State;
+import dev.coolmodpacker.autosync.core.Version;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+public class PackCatalogScreen extends BaseScreen {
+
+    private final Screen parent;
+    private final State state;
+    private final List<PackInfo> all = new ArrayList<>();
+    private final List<String> authors = new ArrayList<>();
+    private final List<String> minecraftVersions = new ArrayList<>();
+    private final Set<String> loaders = new LinkedHashSet<>();
+    private boolean loading;
+    private boolean loaded;
+    private String status;
+    private String authorFilter;
+    private String loaderFilter;
+    private String minecraftFilter;
+    private String sortMode = "обновление";
+    private boolean compatibleOnly;
+    private int page;
+
+    public PackCatalogScreen(Screen parent, State state) {
+        super(Component.literal("Каталог сборок"));
+        this.parent = parent;
+        this.state = state;
+    }
+
+    @Override
+    protected void init() {
+        if (!this.loaded && !this.loading) {
+            loadAsync();
+        }
+        buildFilters();
+        buildList();
+        buildBottom();
+    }
+
+    private void buildFilters() {
+        int gap = 4;
+        int width = Math.max(90, (this.width - 40 - gap * 2) / 3);
+        int left = this.width / 2 - (width * 3 + gap * 2) / 2;
+        int y = 30;
+        addRenderableWidget(Button.builder(Component.literal("Автор: " + shortLabel(this.authorFilter)),
+            button -> {
+                this.authorFilter = cycle(this.authorFilter, authorOptions());
+                this.page = 0;
+                this.rebuildWidgets();
+            }).bounds(left, y, width, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Загрузчик: " + shortLabel(this.loaderFilter)),
+            button -> {
+                this.loaderFilter = cycle(this.loaderFilter, loaderOptions());
+                this.page = 0;
+                this.rebuildWidgets();
+            }).bounds(left + width + gap, y, width, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Игра: " + shortLabel(this.minecraftFilter)),
+            button -> {
+                this.minecraftFilter = cycle(this.minecraftFilter, minecraftOptions());
+                this.page = 0;
+                this.rebuildWidgets();
+            }).bounds(left + (width + gap) * 2, y, width, 20).build());
+
+        int secondWidth = Math.max(110, (this.width - 40 - gap) / 2);
+        int secondLeft = this.width / 2 - (secondWidth * 2 + gap) / 2;
+        addRenderableWidget(Button.builder(Component.literal("Сортировка: " + this.sortMode), button -> {
+            this.sortMode = nextSort(this.sortMode);
+            this.page = 0;
+            this.rebuildWidgets();
+        }).bounds(secondLeft, y + 24, secondWidth, 20).build());
+        Button compatible = Button.builder(Component.literal(this.compatibleOnly
+            ? "Только совместимые" : "Все версии игры"), button -> {
+            this.compatibleOnly = !this.compatibleOnly;
+            this.page = 0;
+            this.rebuildWidgets();
+        }).bounds(secondLeft + secondWidth + gap, y + 24, secondWidth, 20).build();
+        addRenderableWidget(compatible);
+    }
+
+    private void buildList() {
+        if (this.loading) {
+            return;
+        }
+        List<PackInfo> visible = visiblePacks();
+        int pageSize = pageSize();
+        int from = this.page * pageSize;
+        int to = Math.min(visible.size(), from + pageSize);
+        int cardWidth = Math.min(430, this.width - 48);
+        int x = this.width / 2 - cardWidth / 2;
+        for (int i = from; i < to; i++) {
+            PackInfo pack = visible.get(i);
+            int row = i - from;
+            int y = 86 + row * 52;
+            String label = UiText.shortText(pack.displayName()
+                + (pack.version == null ? "" : "  " + pack.version), 48);
+            addRenderableWidget(Button.builder(Component.literal(label), button -> open(pack))
+                .bounds(x + 22, y, cardWidth - 22, 20).build());
+        }
+    }
+
+    private void buildBottom() {
+        int y = this.height - 28;
+        int gap = 4;
+        int width = Math.min(150, (this.width - 30) / 3);
+        int total = width * 3 + gap * 2;
+        int left = this.width / 2 - total / 2;
+        addRenderableWidget(Button.builder(Component.literal("Назад"), button ->
+            ScreenUtil.setScreen(this.parent))
+            .bounds(left, y, width, 20).build());
+        List<PackInfo> visible = visiblePacks();
+        int pages = pageCount(visible.size());
+        Button previous = Button.builder(Component.literal("Раньше"), button -> {
+            if (this.page > 0) {
+                this.page--;
+                this.rebuildWidgets();
+            }
+        }).bounds(left + width + gap, y, width, 20).build();
+        previous.active = this.page > 0;
+        addRenderableWidget(previous);
+        Button next = Button.builder(Component.literal("Ещё"), button -> {
+            if (this.page + 1 < pageCount(visible.size())) {
+                this.page++;
+                this.rebuildWidgets();
+            }
+        }).bounds(left + (width + gap) * 2, y, width, 20).build();
+        next.active = this.page + 1 < pages;
+        addRenderableWidget(next);
+    }
+
+    private void open(PackInfo pack) {
+        ScreenUtil.setScreen(new PackDetailsScreen(this, this.state, pack));
+    }
+
+    @Override
+    protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.centeredText(this.font, "Каталог сборок", this.width / 2, 14, 0xFFFFFF);
+        List<PackInfo> visible = visiblePacks();
+        if (this.status != null) {
+            graphics.centeredText(this.font, UiText.shortText(this.status, 68),
+                this.width / 2, 72, 0xFFFF55);
+        } else if (this.loaded && visible.isEmpty()) {
+            graphics.centeredText(this.font, "Нет сборок по выбранным фильтрам",
+                this.width / 2, 72, 0xAAAAAA);
+        }
+        int pageSize = pageSize();
+        int from = this.page * pageSize;
+        int to = Math.min(visible.size(), from + pageSize);
+        int cardWidth = Math.min(430, this.width - 48);
+        int x = this.width / 2 - cardWidth / 2;
+        for (int i = from; i < to; i++) {
+            PackInfo pack = visible.get(i);
+            int row = i - from;
+            int y = 86 + row * 52;
+            Object icon = PackIcons.get(pack.iconUrl());
+            if (icon != null) {
+                graphics.image(icon, x, y + 2, 16, 16);
+            } else {
+                graphics.fill(x, y + 2, x + 16, y + 18, 0xFF2A2F3A);
+                String letter = pack.displayName().isEmpty() ? "?"
+                    : pack.displayName().substring(0, 1).toUpperCase(Locale.ROOT);
+                graphics.centeredText(this.font, letter, x + 8, y + 6, 0xFFCCCCCC);
+            }
+            String meta = metaLine(pack);
+            graphics.text(this.font, UiText.shortText(meta, 62), x + 22, y + 21, 0xFF9AA4B2, false);
+            String description = pack.description == null ? "" : pack.description;
+            graphics.text(this.font, UiText.shortText(description, 66), x + 22, y + 32, 0xFF777777, false);
+        }
+        int pages = pageCount(visible.size());
+        if (pages > 1) {
+            graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages,
+                this.width / 2, this.height - 42, 0xFFAAAAAA);
+        }
+    }
+
+    private String metaLine(PackInfo pack) {
+        StringBuilder builder = new StringBuilder();
+        builder.append(pack.authorName());
+        if (pack.loaders != null && !pack.loaders.isEmpty()) {
+            builder.append(" • ").append(String.join("/", pack.loaders));
+        }
+        if (pack.minecraft != null && !pack.minecraft.isEmpty()) {
+            builder.append(" • MC ").append(String.join(", ", pack.minecraft));
+        }
+        if (pack.updatedAt != null && !pack.updatedAt.isBlank()) {
+            builder.append(" • ").append(pack.updatedAt.length() >= 10
+                ? pack.updatedAt.substring(0, 10) : pack.updatedAt);
+        }
+        return builder.toString();
+    }
+
+    private List<PackInfo> visiblePacks() {
+        List<PackInfo> result = new ArrayList<>();
+        String currentMc = currentMinecraft();
+        String currentLoader = currentLoader();
+        for (PackInfo pack : this.all) {
+            if (this.authorFilter != null && !this.authorFilter.equals(pack.authorName())) {
+                continue;
+            }
+            if (this.loaderFilter != null && !containsIgnoreCase(pack.loaders, this.loaderFilter)) {
+                continue;
+            }
+            if (this.minecraftFilter != null && !containsIgnoreCase(pack.minecraft, this.minecraftFilter)) {
+                continue;
+            }
+            if (this.compatibleOnly) {
+                if (currentMc != null && pack.minecraft != null && !pack.minecraft.isEmpty()
+                    && !containsIgnoreCase(pack.minecraft, currentMc)) {
+                    continue;
+                }
+                if (currentLoader != null && pack.loaders != null && !pack.loaders.isEmpty()
+                    && !containsIgnoreCase(pack.loaders, currentLoader)) {
+                    continue;
+                }
+            }
+            result.add(pack);
+        }
+        Comparator<PackInfo> comparator = switch (this.sortMode) {
+            case "название" -> Comparator.comparing(PackInfo::displayName, String.CASE_INSENSITIVE_ORDER);
+            case "автор" -> Comparator.comparing(PackInfo::authorName, String.CASE_INSENSITIVE_ORDER);
+            case "версия" -> (first, second) -> compareVersion(second.version, first.version);
+            case "игра" -> (first, second) -> compareVersion(last(second.minecraft), last(first.minecraft));
+            default -> (first, second) -> compareVersion(second.updatedAt, first.updatedAt);
+        };
+        result.sort(comparator);
+        return result;
+    }
+
+    private List<String> authorOptions() {
+        List<String> result = new ArrayList<>();
+        result.add(null);
+        result.addAll(this.authors);
+        return result;
+    }
+
+    private List<String> loaderOptions() {
+        List<String> result = new ArrayList<>();
+        result.add(null);
+        for (String loader : this.loaders) {
+            result.add(loader);
+        }
+        return result;
+    }
+
+    private List<String> minecraftOptions() {
+        List<String> result = new ArrayList<>();
+        result.add(null);
+        result.addAll(this.minecraftVersions);
+        return result;
+    }
+
+    private int pageSize() {
+        return Math.max(2, Math.min(8, (this.height - 130) / 52));
+    }
+
+    private int pageCount(int size) {
+        int pageSize = pageSize();
+        return Math.max(1, (size + pageSize - 1) / pageSize);
+    }
+
+    private void loadAsync() {
+        this.loading = true;
+        this.status = "Загрузка каталога...";
+        Thread thread = new Thread(() -> {
+            try {
+                PackIndex index = PackService.fetchIndex();
+                List<PackInfo> found = new ArrayList<>();
+                Set<String> authorSet = new LinkedHashSet<>();
+                Set<String> mcSet = new LinkedHashSet<>();
+                Set<String> loaderSet = new LinkedHashSet<>();
+                for (PackInfo pack : index.packs) {
+                    if (pack == null || !pack.isValid()) {
+                        continue;
+                    }
+                    found.add(pack);
+                    authorSet.add(pack.authorName());
+                    if (pack.minecraft != null) {
+                        mcSet.addAll(pack.minecraft);
+                    }
+                    if (pack.loaders != null) {
+                        loaderSet.addAll(pack.loaders);
+                    }
+                }
+                List<String> mc = new ArrayList<>(mcSet);
+                mc.sort((first, second) -> compareVersion(second, first));
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft != null) {
+                    minecraft.execute(() -> {
+                        this.all.clear();
+                        this.all.addAll(found);
+                        this.authors.clear();
+                        this.authors.addAll(authorSet);
+                        this.minecraftVersions.clear();
+                        this.minecraftVersions.addAll(mc);
+                        this.loaders.clear();
+                        this.loaders.addAll(loaderSet);
+                        this.loading = false;
+                        this.loaded = true;
+                        this.status = found.isEmpty() ? "В каталоге пока нет сборок" : null;
+                        if (ScreenUtil.currentScreen() == this) {
+                            this.rebuildWidgets();
+                        }
+                    });
+                }
+            } catch (Exception exception) {
+                String message = exception.getMessage() == null
+                    ? exception.getClass().getSimpleName() : exception.getMessage();
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft != null) {
+                    minecraft.execute(() -> {
+                        this.loading = false;
+                        this.loaded = true;
+                        this.status = "Ошибка каталога: " + message;
+                        if (ScreenUtil.currentScreen() == this) {
+                            this.rebuildWidgets();
+                        }
+                    });
+                }
+            }
+        }, "AutoSync-catalog");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static String currentMinecraft() {
+        try {
+            return dev.coolmodpacker.autosync.platform.PlatformHelper.getInstance().getMinecraftVersion();
+        } catch (Exception exception) {
+            return null;
+        }
+    }
+
+    private static String currentLoader() {
+        try {
+            return dev.coolmodpacker.autosync.platform.PlatformHelper.getInstance().getPlatformName();
+        } catch (Exception exception) {
+            return null;
+        }
+    }
+
+    private static boolean containsIgnoreCase(List<String> values, String value) {
+        if (values == null || value == null) {
+            return false;
+        }
+        for (String entry : values) {
+            if (entry != null && entry.equalsIgnoreCase(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String last(List<String> values) {
+        return values == null || values.isEmpty() ? null : values.get(values.size() - 1);
+    }
+
+    private static int compareVersion(String first, String second) {
+        if (first == null && second == null) {
+            return 0;
+        }
+        if (first == null) {
+            return -1;
+        }
+        if (second == null) {
+            return 1;
+        }
+        if (Version.isNewer(first, second)) {
+            return 1;
+        }
+        if (Version.isNewer(second, first)) {
+            return -1;
+        }
+        return first.compareToIgnoreCase(second);
+    }
+
+    private static String cycle(String current, List<String> options) {
+        int index = options.indexOf(current);
+        int next = index < 0 ? 0 : (index + 1) % options.size();
+        return options.get(next);
+    }
+
+    private static String shortLabel(String value) {
+        return value == null ? "все" : UiText.shortText(value, 12);
+    }
+
+    private static String nextSort(String current) {
+        return switch (current) {
+            case "обновление" -> "версия";
+            case "версия" -> "название";
+            case "название" -> "автор";
+            case "автор" -> "игра";
+            default -> "обновление";
+        };
+    }
+
+    @Override
+    public void onClose() {
+        ScreenUtil.setScreen(this.parent);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

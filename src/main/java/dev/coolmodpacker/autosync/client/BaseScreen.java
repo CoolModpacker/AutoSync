@@ -20,13 +20,20 @@ public abstract class BaseScreen extends Screen {
 
     protected abstract void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick);
 
-    //? if >=26.1 {
+    //? if >=26.4 {
     @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        renderContent(new UiGraphics(graphics), graphics.mouseX(), graphics.mouseY(),
+            graphics.partialTicks());
+    }
+    //?} else if >=26.1 {
+    /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderContent(new UiGraphics(graphics), mouseX, mouseY, partialTick);
     }
-    //?} else {
+    *///?} else {
     /*@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);

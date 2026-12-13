@@ -26,6 +26,10 @@ public final class AutoSyncClient {
         }
     }
 
+    public static void openPacks(Screen parent) {
+        ScreenUtil.setScreen(new PacksScreen(parent, loadState()));
+    }
+
     public static void maybePromptFirstRun(Screen titleScreen) {
         if (firstRunPrompted) {
             return;
