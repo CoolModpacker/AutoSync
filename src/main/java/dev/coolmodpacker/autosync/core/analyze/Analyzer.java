@@ -288,7 +288,7 @@ public final class Analyzer {
         if (text == null) {
             return false;
         }
-        JsonElement element = JsonParser.parseString(text);
+        JsonElement element = new JsonParser().parse(text);
         JsonArray array;
         if (element.isJsonArray()) {
             array = element.getAsJsonArray();
@@ -296,13 +296,13 @@ public final class Analyzer {
             JsonObject object = element.getAsJsonObject();
             JsonElement list = object.get("modList");
             array = list != null && list.isJsonArray() ? list.getAsJsonArray() : new JsonArray();
-            if (array.isEmpty()) {
+            if (array.size() == 0) {
                 array.add(object);
             }
         } else {
             return false;
         }
-        if (array.isEmpty()) {
+        if (array.size() == 0) {
             return false;
         }
         JsonObject mod = array.get(0).getAsJsonObject();
@@ -438,7 +438,7 @@ public final class Analyzer {
         if (text == null) {
             return null;
         }
-        JsonElement element = JsonParser.parseString(text);
+        JsonElement element = new JsonParser().parse(text);
         return element.isJsonObject() ? element.getAsJsonObject() : null;
     }
 

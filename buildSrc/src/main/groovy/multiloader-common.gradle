@@ -27,9 +27,18 @@ base {
     archivesName = "${mod_id}-${loader}-${project.name}"
 }
 
+dependencies {
+    // Older Minecraft versions do not expose slf4j in the compile classpath
+    compileOnly 'org.slf4j:slf4j-api:1.7.36'
+}
+
 stonecutter {
     replacements.string(current.parsed.matches('>=1.21.11')) {
         replace 'ResourceLocation', 'Identifier'
+    }
+    replacements.string(current.parsed.matches('<1.17')) {
+        // 1.16.5 predates the renderable widget split; its Screen only has addButton
+        replace 'addRenderableWidget', 'addButton'
     }
 }
 
@@ -37,11 +46,19 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     if (project.hasProperty('autosync_java_release')) {
         options.release = project.property('autosync_java_release') as int
+    } else if ((java_version as int) <= 8) {
+        // The old Minecraft versions run on Java 8; compile against the Java 8
+        // API with a newer JDK instead of provisioning a separate JDK 8.
+        options.release = 8
     }
 }
 
 java {
-    toolchain { languageVersion = JavaLanguageVersion.of(java_version as int) }
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(project.hasProperty('java_toolchain_version')
+            ? project.property('java_toolchain_version') as int
+            : java_version as int)
+    }
     withSourcesJar()
 }
 

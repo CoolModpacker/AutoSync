@@ -16,7 +16,7 @@ public final class Json {
     }
 
     public static JsonObject object(String text) {
-        return JsonParser.parseString(text).getAsJsonObject();
+        return new JsonParser().parse(text).getAsJsonObject();
     }
 
     public static <T> T read(JsonObject object, Class<T> type) {

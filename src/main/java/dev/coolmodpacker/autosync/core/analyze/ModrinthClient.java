@@ -78,7 +78,7 @@ public final class ModrinthClient {
         String url = API + "/project/" + encode(projectId) + "/version?loaders="
             + encode("[\"" + loader + "\"]") + "&game_versions=" + encode("[\"" + gameVersion + "\"]");
         JsonArray versions = JsonParserHelper.array(Http.getString(url));
-        if (versions.isEmpty()) {
+        if (versions.size() == 0) {
             return null;
         }
         JsonObject version = versions.get(0).getAsJsonObject();
@@ -202,7 +202,7 @@ public final class ModrinthClient {
 
     private static final class JsonParserHelper {
         private static JsonArray array(String text) {
-            JsonElement element = com.google.gson.JsonParser.parseString(text);
+            JsonElement element = new com.google.gson.JsonParser().parse(text);
             return element.isJsonArray() ? element.getAsJsonArray() : new JsonArray();
         }
     }

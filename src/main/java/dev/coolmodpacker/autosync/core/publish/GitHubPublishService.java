@@ -150,7 +150,7 @@ public final class GitHubPublishService {
                     + encodeQuery(headOwner + ":" + branch), null);
             if (existing.status() == 200) {
                 JsonArray array = Json.object("{\"items\":" + existing.body() + "}").getAsJsonArray("items");
-                if (array != null && !array.isEmpty()) {
+                if (array != null && array.size() != 0) {
                     JsonObject pr = array.get(0).getAsJsonObject();
                     Result result = new Result();
                     result.number = pr.get("number").getAsInt();
