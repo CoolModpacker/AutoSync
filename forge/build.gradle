@@ -19,7 +19,11 @@ plugins {
     id 'multiloader-loader'
 }
 
-def moddevForge = !stonecutter.eval(minecraft_version, '<1.17')
+// Unimined covers the Forge versions that moddev's legacy engine rejects
+// (pre-1.17) and Forge 1.20.6, whose runtime uses Mojang mappings and needs no
+// reobfuscation.
+def uniminedForge = stonecutter.eval(minecraft_version, '<1.17') || minecraft_version == '1.20.6'
+def moddevForge = !uniminedForge
 
 if (moddevForge) {
     apply plugin: 'net.neoforged.moddev.legacyforge'
@@ -64,32 +68,39 @@ if (moddevForge) {
 } else {
     apply plugin: 'xyz.wagyourtail.unimined'
 
+    def forge1165 = minecraft_version == '1.16.5'
+
     unimined.minecraft {
         version = minecraft_version
         mappings {
             mojmap()
         }
         forge forge_version
-        // The shared mixin config targets modern Java; declare the 1.16.5 one
-        // explicitly instead of letting discovery pick up both. The mods.toml
-        // is hand-written and expanded separately.
+        // The common mixin config targets the newest Java; the loader-specific
+        // config is either declared here (1.16.5) or supplied as a version
+        // resource (1.20.6). The mods.toml is hand-written and expanded
+        // separately in both cases.
         main.discoverMixinConfigs = false
         main.emitLoaderMetadata = false
     }
 
-    unimined.mod {
-        id = mod_id
-        name = mod_name
-        version = project.version.toString()
-        description = mod_description
-        license = mod_license
-        mixins {
-            create('autosync-forge') {
-                packageName = 'dev.coolmodpacker.autosync.mixin'
-                client 'client.TitleScreenMixin'
-                compatibilityLevel = 'JAVA_8'
-                minVersion = '0.8'
-                refmap = 'autosync-forge.mixins.refmap.json'
+    if (forge1165) {
+        // Unimined generates the Java 8 config and its refmap from the TSRG
+        // declared at the bottom of this script.
+        unimined.mod {
+            id = mod_id
+            name = mod_name
+            version = project.version.toString()
+            description = mod_description
+            license = mod_license
+            mixins {
+                create('autosync-forge') {
+                    packageName = 'dev.coolmodpacker.autosync.mixin'
+                    client 'client.TitleScreenMixin'
+                    compatibilityLevel = 'JAVA_8'
+                    minVersion = '0.8'
+                    refmap = 'autosync-forge.mixins.refmap.json'
+                }
             }
         }
     }
@@ -101,8 +112,8 @@ if (moddevForge) {
             def url = repo.hasProperty('url') ? repo.url.toString() : ''
             url.contains('liteloader') || url.contains('mumfrey')
         }
-        // Unimined asks for a real Java 8 toolchain; compile with the newer
-        // toolchain and --release 8 instead.
+        // Unimined asks for the version's exact toolchain; compile with the
+        // newer one declared in gradle.properties when required.
         tasks.withType(JavaCompile).configureEach {
             javaCompiler.set(javaToolchains.compilerFor {
                 languageVersion = JavaLanguageVersion.of(java_toolchain_version as int)
@@ -112,11 +123,12 @@ if (moddevForge) {
 
     dependencies {
         compileOnly 'org.spongepowered:mixin:0.8.5'
-        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+        if (forge1165) {
+            annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+        }
     }
 
-    // Forge 1.16.5 gets its own mixin config with a Java 8 compatibility
-    // level, so the shared one must not be referenced by the manifest.
+    // The common config is for Fabric and modern NeoForge; Forge gets its own.
     sourceSets.main.resources.exclude 'autosync.mixins.json'
 
     var replaceProperties = [
@@ -148,15 +160,17 @@ if (moddevForge) {
         }
     }
 
-    tasks.withType(JavaCompile).configureEach {
-        options.compilerArgs += [
-            "-AreobfTsrgFile=${projectDir}/mixin-mappings.tsrg",
-            "-AoutTsrgFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json.mappings.tsrg",
-            "-AoutRefMapFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json",
-            '-AmappingTypes=tsrg',
-            '-ApluginVersion=0.7',
-            '-AdefaultObfuscationEnv=searge'
-        ]
+    if (forge1165) {
+        tasks.withType(JavaCompile).configureEach {
+            options.compilerArgs += [
+                "-AreobfTsrgFile=${projectDir}/mixin-mappings.tsrg",
+                "-AoutTsrgFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json.mappings.tsrg",
+                "-AoutRefMapFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json",
+                '-AmappingTypes=tsrg',
+                '-ApluginVersion=0.7',
+                '-AdefaultObfuscationEnv=searge'
+            ]
+        }
     }
 }
 

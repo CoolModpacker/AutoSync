@@ -5,7 +5,7 @@ import dev.coolmodpacker.autosync.client.AutoSyncClient;
 import dev.coolmodpacker.autosync.client.Buttons;
 import dev.coolmodpacker.autosync.client.UiText;
 import net.minecraft.client.gui.components.Button;
-//? if >=1.21.1 {
+//? if >=1.20.6 {
 import net.minecraft.client.gui.components.SpriteIconButton;
 //?} else {
 /*import net.minecraft.client.gui.components.ImageButton;
@@ -56,7 +56,7 @@ public abstract class TitleScreenMixin extends Screen {
             .size(20, 20)
             .sprite(Identifier.fromNamespaceAndPath(Constants.MOD_ID, "upd"), 16, 16)
             .build();
-        //?} else if >=1.21.1 {
+        //?} else if >=1.20.6 {
         /*button = SpriteIconButton.builder(
                 UiText.literal("AutoSync"),
                 pressed -> AutoSyncClient.open(this),
