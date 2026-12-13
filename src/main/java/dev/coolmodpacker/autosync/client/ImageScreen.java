@@ -14,7 +14,7 @@ public class ImageScreen extends BaseScreen {
     private int index;
 
     public ImageScreen(Screen parent, String title, List<String> urls, int index) {
-        super(Component.literal(title));
+        super(UiText.literal(title));
         this.parent = parent;
         this.title = title;
         this.urls = urls;
@@ -28,22 +28,22 @@ public class ImageScreen extends BaseScreen {
         int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
         int y = this.height - 28;
-        Button previous = Buttons.builder(Component.literal("Назад"), button -> {
+        Button previous = Buttons.builder(UiText.literal("Назад"), button -> {
             if (this.index > 0) {
                 this.index--;
-                this.rebuildWidgets();
+                this.rebuild();
             }
         }).bounds(left, y, width, 20).build();
         previous.active = this.index > 0;
         addRenderableWidget(previous);
-        Button close = Buttons.builder(Component.literal("Закрыть"), button ->
+        Button close = Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left + width + gap, y, width, 20).build();
         addRenderableWidget(close);
-        Button next = Buttons.builder(Component.literal("Далее"), button -> {
+        Button next = Buttons.builder(UiText.literal("Далее"), button -> {
             if (this.index + 1 < this.urls.size()) {
                 this.index++;
-                this.rebuildWidgets();
+                this.rebuild();
             }
         }).bounds(left + (width + gap) * 2, y, width, 20).build();
         next.active = this.index + 1 < this.urls.size();

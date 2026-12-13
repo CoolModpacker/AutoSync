@@ -14,7 +14,7 @@ public class MessageScreen extends BaseScreen {
     private final List<String> lines;
 
     public MessageScreen(Screen parent, String heading, List<String> lines, String buttonLabel) {
-        super(Component.literal(heading));
+        super(UiText.literal(heading));
         this.parent = parent;
         this.heading = heading;
         this.lines = lines == null ? new ArrayList<>() : lines;
@@ -22,7 +22,7 @@ public class MessageScreen extends BaseScreen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button -> ScreenUtil.setScreen(this.parent))
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button -> ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 100, this.height - 34, 200, 20).build());
     }
 

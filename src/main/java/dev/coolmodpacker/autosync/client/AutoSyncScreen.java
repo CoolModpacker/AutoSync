@@ -30,7 +30,7 @@ public class AutoSyncScreen extends BaseScreen {
     private String localError;
 
     public AutoSyncScreen(Screen parent, State state) {
-        super(Component.literal("AutoSync"));
+        super(UiText.literal("AutoSync"));
         this.parent = parent;
         this.state = state;
     }
@@ -170,20 +170,20 @@ public class AutoSyncScreen extends BaseScreen {
         int right = left + width + gap;
         int row1 = bottom - 24;
 
-        addRenderableWidget(Buttons.builder(Component.literal("Список модов"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Список модов"), button ->
             ScreenUtil.setScreen(new ModListScreen(this, this.state)))
             .bounds(left, row1, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Проверить снова"), button -> {
+        addRenderableWidget(Buttons.builder(UiText.literal("Проверить снова"), button -> {
             this.checked = false;
             this.checking = false;
             this.result = null;
             this.localError = null;
-            this.rebuildWidgets();
+            this.rebuild();
         }).bounds(right, row1, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, bottom, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal(this.state.selectedPack == null
+        addRenderableWidget(Buttons.builder(UiText.literal(this.state.selectedPack == null
             ? "Установить сборку" : "Сменить сборку"), button ->
             ScreenUtil.setScreen(new PackSelectScreen(this, this.state)))
             .bounds(right, bottom, width, 20).build());
@@ -194,9 +194,9 @@ public class AutoSyncScreen extends BaseScreen {
         int width = Math.min(150, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Buttons.builder(Component.literal("Обновить"), button -> onUpdate.run())
+        addRenderableWidget(Buttons.builder(UiText.literal("Обновить"), button -> onUpdate.run())
             .bounds(left, y, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Игнорировать"), button -> onIgnore.run())
+        addRenderableWidget(Buttons.builder(UiText.literal("Игнорировать"), button -> onIgnore.run())
             .bounds(left + width + gap, y, width, 20).build());
     }
 
@@ -229,7 +229,7 @@ public class AutoSyncScreen extends BaseScreen {
                     this.result = finalCheck;
                     this.checking = false;
                     if (ScreenUtil.currentScreen() == this) {
-                        this.rebuildWidgets();
+                        this.rebuild();
                     }
                 });
             }
@@ -326,7 +326,7 @@ public class AutoSyncScreen extends BaseScreen {
         this.result = null;
         this.checked = false;
         this.checking = false;
-        this.rebuildWidgets();
+        this.rebuild();
     }
 
     @Override

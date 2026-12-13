@@ -28,7 +28,7 @@ public class ModListScreen extends BaseScreen {
     private int page;
 
     public ModListScreen(Screen parent, State state) {
-        super(Component.literal("Список модов"));
+        super(UiText.literal("Список модов"));
         this.parent = parent;
         this.state = state;
     }
@@ -63,10 +63,10 @@ public class ModListScreen extends BaseScreen {
         int width = Math.min(170, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
-        Button export = Buttons.builder(Component.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
+        Button export = Buttons.builder(UiText.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
             export())
             .bounds(left + width + gap, y, width, 20).build();
         export.active = !this.exporting;
@@ -74,16 +74,16 @@ public class ModListScreen extends BaseScreen {
 
         int pages = pageCount();
         if (pages > 1) {
-            addRenderableWidget(Buttons.builder(Component.literal("◀"), button -> {
+            addRenderableWidget(Buttons.builder(UiText.literal("◀"), button -> {
                 if (this.page > 0) {
                     this.page--;
-                    this.rebuildWidgets();
+                    this.rebuild();
                 }
             }).bounds(left, y - 24, 24, 20).build());
-            addRenderableWidget(Buttons.builder(Component.literal("▶"), button -> {
+            addRenderableWidget(Buttons.builder(UiText.literal("▶"), button -> {
                 if (this.page + 1 < pageCount()) {
                     this.page++;
-                    this.rebuildWidgets();
+                    this.rebuild();
                 }
             }).bounds(left + 28, y - 24, 24, 20).build());
         }
@@ -95,7 +95,7 @@ public class ModListScreen extends BaseScreen {
         }
         this.exporting = true;
         this.status = "Считаю SHA-512 и сохраняю список...";
-        this.rebuildWidgets();
+        this.rebuild();
         Thread thread = new Thread(() -> {
             try {
                 ModListExporter.Export export = ModListExporter.export(PlatformHelper.getInstance().getGameDir());
@@ -107,7 +107,7 @@ public class ModListScreen extends BaseScreen {
                         this.exporting = false;
                         this.status = "Сохранено (" + export.count() + "): " + path;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -121,7 +121,7 @@ public class ModListScreen extends BaseScreen {
                         this.exporting = false;
                         this.status = "Ошибка экспорта: " + message;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }

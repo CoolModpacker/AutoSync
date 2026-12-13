@@ -3,6 +3,7 @@ package dev.coolmodpacker.autosync.mixin.client;
 import dev.coolmodpacker.autosync.Constants;
 import dev.coolmodpacker.autosync.client.AutoSyncClient;
 import dev.coolmodpacker.autosync.client.Buttons;
+import dev.coolmodpacker.autosync.client.UiText;
 import net.minecraft.client.gui.components.Button;
 //? if >=1.21.1 {
 import net.minecraft.client.gui.components.SpriteIconButton;
@@ -26,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TitleScreenMixin extends Screen {
 
     private TitleScreenMixin() {
-        super(Component.empty());
+        super(UiText.empty());
     }
 
     @Inject(method = "init", at = @At("TAIL"))
@@ -49,7 +50,7 @@ public abstract class TitleScreenMixin extends Screen {
         Button button;
         //? if >=26.1 {
         button = SpriteIconButton.builder(
-                Component.literal("AutoSync"),
+                UiText.literal("AutoSync"),
                 pressed -> AutoSyncClient.open(this),
                 true)
             .size(20, 20)
@@ -57,7 +58,7 @@ public abstract class TitleScreenMixin extends Screen {
             .build();
         //?} else if >=1.21.1 {
         /*button = SpriteIconButton.builder(
-                Component.literal("AutoSync"),
+                UiText.literal("AutoSync"),
                 pressed -> AutoSyncClient.open(this),
                 true)
             .size(20, 20)
@@ -74,17 +75,17 @@ public abstract class TitleScreenMixin extends Screen {
             20, 40,
             pressed -> AutoSyncClient.open(this),
             (clicked, poseStack, mouseX, mouseY) -> this.renderTooltip(poseStack,
-                Component.literal("Проверить обновления AutoSync и сборки"), mouseX, mouseY),
-            Component.literal("Проверить обновления"));
+                UiText.literal("Проверить обновления AutoSync и сборки"), mouseX, mouseY),
+            UiText.literal("Проверить обновления"));
         *///?}
         Buttons.move(button, x, y);
-        Buttons.tooltip(button, Component.literal("Проверить обновления AutoSync и сборки"));
+        Buttons.tooltip(button, UiText.literal("Проверить обновления AutoSync и сборки"));
         this.addRenderableWidget(button);
 
-        Button packs = Buttons.builder(Component.literal("СБОРКИ"),
+        Button packs = Buttons.builder(UiText.literal("СБОРКИ"),
                 pressed -> AutoSyncClient.openPacks(this))
             .bounds(packsX, packsY, packsWidth, 20)
-            .tooltip(Component.literal("Сборки, публикации и анализ"))
+            .tooltip(UiText.literal("Сборки, публикации и анализ"))
             .build();
         this.addRenderableWidget(packs);
 

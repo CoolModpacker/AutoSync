@@ -23,7 +23,7 @@ public class PublicationsScreen extends BaseScreen {
     private int page;
 
     public PublicationsScreen(Screen parent, State state) {
-        super(Component.literal("Публикации"));
+        super(UiText.literal("Публикации"));
         this.parent = parent;
         this.state = state;
     }
@@ -34,21 +34,21 @@ public class PublicationsScreen extends BaseScreen {
         int width = Math.min(160, (this.width - 40 - gap) / 2);
         int left = this.width / 2 - width - gap / 2;
         int y = 32;
-        addRenderableWidget(Buttons.builder(Component.literal("Опубликовать новую"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Опубликовать новую"), button ->
             ScreenUtil.setScreen(new PublishFormScreen(this, this.state, false)))
             .bounds(left, y, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Обновить опубликованную"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Обновить опубликованную"), button ->
             ScreenUtil.setScreen(new PublishFormScreen(this, this.state, true)))
             .bounds(left + width + gap, y, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("История версий"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("История версий"), button ->
             ScreenUtil.setScreen(new PublicationHistoryScreen(this, this.state)))
             .bounds(left, y + 24, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Ключ владельца"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Ключ владельца"), button ->
             ScreenUtil.setScreen(new OwnerKeyScreen(this, this.state)))
             .bounds(left + width + gap, y + 24, width, 20).build());
 
         int bottom = this.height - 28;
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 80, bottom, 160, 20).build());
 

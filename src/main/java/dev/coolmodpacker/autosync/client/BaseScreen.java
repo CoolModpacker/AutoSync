@@ -23,6 +23,14 @@ public abstract class BaseScreen extends Screen {
 
     protected abstract void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick);
 
+    protected void rebuild() {
+        //? if >=1.19.2 {
+        this.rebuildWidgets();
+        //?} else {
+        /*this.init(net.minecraft.client.Minecraft.getInstance(), this.width, this.height);
+        *///?}
+    }
+
     //? if >=26.4 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {

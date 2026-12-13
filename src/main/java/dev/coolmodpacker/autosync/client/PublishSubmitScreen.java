@@ -32,7 +32,7 @@ public class PublishSubmitScreen extends BaseScreen {
 
     public PublishSubmitScreen(PublishFormScreen parent, Screen returnScreen, State state,
                                PublishForm form, boolean update) {
-        super(Component.literal("Отправка публикации"));
+        super(UiText.literal("Отправка публикации"));
         this.parent = parent;
         this.returnScreen = returnScreen;
         this.state = state;
@@ -48,25 +48,25 @@ public class PublishSubmitScreen extends BaseScreen {
         int y = 44;
 
         this.password = new EditBox(this.font, x, y, width, 20,
-            Component.literal(update ? "Пароль ключа владельца" : "Новый пароль ключа"));
+            UiText.literal(update ? "Пароль ключа владельца" : "Новый пароль ключа"));
         this.password.setMaxLength(128);
-        EditBoxes.hint(this.password, Component.literal(update
+        EditBoxes.hint(this.password, UiText.literal(update
             ? "Пароль от autosync-owner.key"
             : "Пароль ключа, не менее 8 символов"));
         this.addRenderableWidget(this.password);
 
         y += 24;
         if (!this.update) {
-            this.repeat = new EditBox(this.font, x, y, width, 20, Component.literal("Повтор пароля"));
+            this.repeat = new EditBox(this.font, x, y, width, 20, UiText.literal("Повтор пароля"));
             this.repeat.setMaxLength(128);
-            EditBoxes.hint(this.repeat, Component.literal("Повторите пароль ключа"));
+            EditBoxes.hint(this.repeat, UiText.literal("Повторите пароль ключа"));
             this.addRenderableWidget(this.repeat);
             y += 24;
         }
 
-        this.token = new EditBox(this.font, x, y, width, 20, Component.literal("GitHub token"));
+        this.token = new EditBox(this.font, x, y, width, 20, UiText.literal("GitHub token"));
         this.token.setMaxLength(255);
-        EditBoxes.hint(this.token, Component.literal("GitHub token с правом repo (classic)"));
+        EditBoxes.hint(this.token, UiText.literal("GitHub token с правом repo (classic)"));
         String saved = PublicationStore.loadToken(PlatformHelper.getInstance().getGameDir());
         if (saved != null && !saved.trim().isEmpty()) {
             this.token.setValue(saved);
@@ -75,9 +75,9 @@ public class PublishSubmitScreen extends BaseScreen {
 
         y += 34;
         int buttonWidth = Math.min(150, (this.width - 40) / 2);
-        addRenderableWidget(Buttons.builder(Component.literal("Опубликовать"), button -> submit())
+        addRenderableWidget(Buttons.builder(UiText.literal("Опубликовать"), button -> submit())
             .bounds(this.width / 2 + 2, this.height - 28, buttonWidth, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - buttonWidth - 2, this.height - 28, buttonWidth, 20).build());
     }

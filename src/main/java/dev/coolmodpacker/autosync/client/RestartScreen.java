@@ -17,7 +17,7 @@ public class RestartScreen extends BaseScreen {
     private final ApplyResult result;
 
     public RestartScreen(Screen parent, State state, ApplyResult result) {
-        super(Component.literal("Нужен перезапуск"));
+        super(UiText.literal("Нужен перезапуск"));
         this.parent = parent;
         this.state = state;
         this.result = result;
@@ -30,13 +30,13 @@ public class RestartScreen extends BaseScreen {
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
         int y = this.height - 34;
-        addRenderableWidget(Buttons.builder(Component.literal("Выйти из игры"), button -> {
+        addRenderableWidget(Buttons.builder(UiText.literal("Выйти из игры"), button -> {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft != null) {
                 minecraft.stop();
             }
         }).bounds(left, y, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left + width + gap, y, width, 20).build());
     }

@@ -16,7 +16,7 @@ public class AnalysisReportScreen extends BaseScreen {
     private int page;
 
     public AnalysisReportScreen(Screen parent, AnalysisResult result) {
-        super(Component.literal("Отчёт анализа"));
+        super(UiText.literal("Отчёт анализа"));
         this.parent = parent;
         this.result = result;
     }
@@ -26,43 +26,43 @@ public class AnalysisReportScreen extends BaseScreen {
         int gap = 4;
         int width = Math.min(120, (this.width - 30 - gap * 2) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
-        addRenderableWidget(Buttons.builder(Component.literal("Проблемы"), button -> {
+        addRenderableWidget(Buttons.builder(UiText.literal("Проблемы"), button -> {
             this.tab = "Проблемы";
             this.page = 0;
-            this.rebuildWidgets();
+            this.rebuild();
         }).bounds(left, 30, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Моды"), button -> {
+        addRenderableWidget(Buttons.builder(UiText.literal("Моды"), button -> {
             this.tab = "Моды";
             this.page = 0;
-            this.rebuildWidgets();
+            this.rebuild();
         }).bounds(left + width + gap, 30, width, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Обновления"), button -> {
+        addRenderableWidget(Buttons.builder(UiText.literal("Обновления"), button -> {
             this.tab = "Обновления";
             this.page = 0;
-            this.rebuildWidgets();
+            this.rebuild();
         }).bounds(left + (width + gap) * 2, 30, width, 20).build());
 
         int bottom = this.height - 28;
         int bottomWidth = Math.min(140, (this.width - 30) / 2);
         int bottomLeft = this.width / 2 - bottomWidth - 2;
         int pages = pages();
-        Button previous = Buttons.builder(Component.literal("Раньше"), button -> {
+        Button previous = Buttons.builder(UiText.literal("Раньше"), button -> {
             if (this.page > 0) {
                 this.page--;
-                this.rebuildWidgets();
+                this.rebuild();
             }
         }).bounds(bottomLeft, bottom, bottomWidth, 20).build();
         previous.active = this.page > 0;
         addRenderableWidget(previous);
-        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(UiText.literal("Ещё"), button -> {
             if (this.page + 1 < pages) {
                 this.page++;
-                this.rebuildWidgets();
+                this.rebuild();
             }
         }).bounds(bottomLeft + bottomWidth + 4, bottom, bottomWidth, 20).build();
         next.active = this.page + 1 < pages;
         addRenderableWidget(next);
-        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
     }

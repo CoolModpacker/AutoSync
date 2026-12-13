@@ -31,7 +31,7 @@ public class PackSelectScreen extends BaseScreen {
     private int page;
 
     public PackSelectScreen(Screen parent, State state) {
-        super(Component.literal("Выбор сборки"));
+        super(UiText.literal("Выбор сборки"));
         this.parent = parent;
         this.state = state;
     }
@@ -61,7 +61,7 @@ public class PackSelectScreen extends BaseScreen {
                 label += " — " + pack.description;
             }
             label = UiText.shortText(label, 48);
-            addRenderableWidget(Buttons.builder(Component.literal(label), button -> selectPack(pack))
+            addRenderableWidget(Buttons.builder(UiText.literal(label), button -> selectPack(pack))
                 .bounds(x, 52 + (i - from) * 24, buttonWidth, 20).build());
         }
     }
@@ -72,14 +72,14 @@ public class PackSelectScreen extends BaseScreen {
         int width = Math.min(170, (this.width - 30) / 2);
         int total = width * 2 + gap;
         int left = this.width / 2 - total / 2;
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
         int pages = pageCount();
-        Button next = Buttons.builder(Component.literal("Ещё"), button -> {
+        Button next = Buttons.builder(UiText.literal("Ещё"), button -> {
             if (this.page + 1 < pageCount()) {
                 this.page++;
-                this.rebuildWidgets();
+                this.rebuild();
             }
         }).bounds(left + width + gap, y, width, 20).build();
         next.active = pages > 1 && this.page + 1 < pages;
@@ -130,7 +130,7 @@ public class PackSelectScreen extends BaseScreen {
                         this.loaded = true;
                         this.status = found.isEmpty() ? "В реестре пока нет сборок" : null;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -145,7 +145,7 @@ public class PackSelectScreen extends BaseScreen {
                         this.loaded = true;
                         this.status = "Не удалось получить список: " + message;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -161,7 +161,7 @@ public class PackSelectScreen extends BaseScreen {
         }
         this.selecting = true;
         this.status = "Загрузка " + pack.displayName() + "...";
-        this.rebuildWidgets();
+        this.rebuild();
         PlatformHelper platform = PlatformHelper.getInstance();
         Thread thread = new Thread(() -> {
             try {
@@ -197,7 +197,7 @@ public class PackSelectScreen extends BaseScreen {
                         this.selecting = false;
                         this.status = "Ошибка: " + message;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }

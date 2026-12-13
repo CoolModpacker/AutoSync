@@ -25,7 +25,7 @@ public class ManifestExportScreen extends BaseScreen {
     private List<String> unresolved = new ArrayList<>();
 
     public ManifestExportScreen(Screen parent, State state, AnalysisResult result) {
-        super(Component.literal("Экспорт манифеста"));
+        super(UiText.literal("Экспорт манифеста"));
         this.parent = parent;
         this.state = state;
         this.result = result;
@@ -38,17 +38,17 @@ public class ManifestExportScreen extends BaseScreen {
         }
         int width = Math.min(280, this.width - 40);
         int x = this.width / 2 - width / 2;
-        this.version = new EditBox(this.font, x, 48, width, 20, Component.literal("Версия"));
+        this.version = new EditBox(this.font, x, 48, width, 20, UiText.literal("Версия"));
         this.version.setMaxLength(32);
         this.version.setValue("1.0.0");
-        EditBoxes.hint(this.version, Component.literal("Версия сборки, например 1.0.0"));
+        EditBoxes.hint(this.version, UiText.literal("Версия сборки, например 1.0.0"));
         this.addRenderableWidget(this.version);
 
-        Button export = Buttons.builder(Component.literal("Экспорт"), button -> export())
+        Button export = Buttons.builder(UiText.literal("Экспорт"), button -> export())
             .bounds(x, 76, width, 20).build();
         export.active = this.result != null && !this.busy;
         this.addRenderableWidget(export);
-        this.addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
+        this.addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(x, this.height - 28, width, 20).build());
     }
@@ -59,7 +59,7 @@ public class ManifestExportScreen extends BaseScreen {
         }
         this.busy = true;
         this.status = "Экспорт манифеста...";
-        this.rebuildWidgets();
+        this.rebuild();
         String value = this.version.getValue().trim();
         Path gameDir = PlatformHelper.getInstance().getGameDir();
         String loader = PlatformHelper.getInstance().getPlatformName();
@@ -86,7 +86,7 @@ public class ManifestExportScreen extends BaseScreen {
                     this.unresolved = finalExported == null
                         ? new ArrayList<>() : new ArrayList<>(finalExported.unresolved);
                     if (ScreenUtil.currentScreen() == this) {
-                        this.rebuildWidgets();
+                        this.rebuild();
                     }
                 });
             }

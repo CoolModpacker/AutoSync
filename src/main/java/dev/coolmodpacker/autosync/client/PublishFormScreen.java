@@ -40,7 +40,7 @@ public class PublishFormScreen extends BaseScreen {
     private List<String> errors = new ArrayList<>();
 
     public PublishFormScreen(Screen parent, State state, boolean update) {
-        super(Component.literal(update ? "Обновление публикации" : "Новая публикация"));
+        super(UiText.literal(update ? "Обновление публикации" : "Новая публикация"));
         this.parent = parent;
         this.state = state;
         this.update = update;
@@ -86,17 +86,17 @@ public class PublishFormScreen extends BaseScreen {
 
         int bottom = this.height - 28;
         int buttonWidth = Math.min(150, (this.width - 40) / 2);
-        addRenderableWidget(Buttons.builder(Component.literal("Далее"), button -> next())
+        addRenderableWidget(Buttons.builder(UiText.literal("Далее"), button -> next())
             .bounds(this.width / 2 + 2, bottom, buttonWidth, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - buttonWidth - 2, bottom, buttonWidth, 20).build());
     }
 
     private EditBox field(int x, int y, int width, String hint, String value, int maxLength) {
-        EditBox box = new EditBox(this.font, x, y, width, 20, Component.literal(hint));
+        EditBox box = new EditBox(this.font, x, y, width, 20, UiText.literal(hint));
         box.setMaxLength(maxLength);
-        EditBoxes.hint(box, Component.literal(hint));
+        EditBoxes.hint(box, UiText.literal(hint));
         if (value != null) {
             box.setValue(value);
         }

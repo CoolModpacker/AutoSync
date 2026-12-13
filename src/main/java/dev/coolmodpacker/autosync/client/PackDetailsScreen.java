@@ -33,7 +33,7 @@ public class PackDetailsScreen extends BaseScreen {
     private boolean verifyOk;
 
     public PackDetailsScreen(Screen parent, State state, PackInfo info) {
-        super(Component.literal(info.displayName()));
+        super(UiText.literal(info.displayName()));
         this.parent = parent;
         this.state = state;
         this.info = info;
@@ -49,11 +49,11 @@ public class PackDetailsScreen extends BaseScreen {
         int width = Math.min(130, (this.width - 30) / 3);
         int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
-        Button install = Buttons.builder(Component.literal(installLabel()), button -> install())
+        Button install = Buttons.builder(UiText.literal(installLabel()), button -> install())
             .bounds(left, bottom, width, 20).build();
         install.active = this.definition != null && this.variant != null && !this.installing;
         addRenderableWidget(install);
-        Button screenshots = Buttons.builder(Component.literal("Скриншоты"), button -> {
+        Button screenshots = Buttons.builder(UiText.literal("Скриншоты"), button -> {
             List<String> urls = images();
             if (!urls.isEmpty()) {
                 ScreenUtil.setScreen(new ImageScreen(this, info.displayName(), urls, 0));
@@ -61,7 +61,7 @@ public class PackDetailsScreen extends BaseScreen {
         }).bounds(left + width + gap, bottom, width, 20).build();
         screenshots.active = !images().isEmpty();
         addRenderableWidget(screenshots);
-        addRenderableWidget(Buttons.builder(Component.literal("Назад"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left + (width + gap) * 2, bottom, width, 20).build());
     }
@@ -103,7 +103,7 @@ public class PackDetailsScreen extends BaseScreen {
                         this.status = finalVariant == null
                             ? "Для " + key + " нет варианта этой сборки" : null;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -116,7 +116,7 @@ public class PackDetailsScreen extends BaseScreen {
                         this.loading = false;
                         this.status = "Ошибка: " + message;
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -131,7 +131,7 @@ public class PackDetailsScreen extends BaseScreen {
             return;
         }
         this.installing = true;
-        this.rebuildWidgets();
+        this.rebuild();
         String key = PackService.platformKey(PlatformHelper.getInstance());
         PackUpdate update = new PackUpdate();
         update.info = this.info;

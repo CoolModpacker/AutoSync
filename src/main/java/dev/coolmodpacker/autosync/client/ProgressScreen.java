@@ -27,7 +27,7 @@ public class ProgressScreen extends BaseScreen {
     private volatile boolean finished;
 
     public ProgressScreen(Screen returnScreen, State state, String heading, Task task) {
-        super(Component.literal(heading));
+        super(UiText.literal(heading));
         this.returnScreen = returnScreen;
         this.state = state;
         this.heading = heading;

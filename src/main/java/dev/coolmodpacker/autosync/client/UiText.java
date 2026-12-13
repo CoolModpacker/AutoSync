@@ -1,11 +1,29 @@
 package dev.coolmodpacker.autosync.client;
 
+import net.minecraft.network.chat.Component;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public final class UiText {
 
     private UiText() {
+    }
+
+    public static Component literal(String text) {
+        //? if >=1.19 {
+        return Component.literal(text);
+        //?} else {
+        /*return new net.minecraft.network.chat.TextComponent(text);
+        *///?}
+    }
+
+    public static Component empty() {
+        //? if >=1.19 {
+        return Component.empty();
+        //?} else {
+        /*return new net.minecraft.network.chat.TextComponent("");
+        *///?}
     }
 
     public static List<String> wrap(String text, int maxChars) {

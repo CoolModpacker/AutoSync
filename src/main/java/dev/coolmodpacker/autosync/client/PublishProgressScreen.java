@@ -37,7 +37,7 @@ public class PublishProgressScreen extends BaseScreen {
 
     public PublishProgressScreen(Screen returnScreen, Path gameDir, State state, PublishForm form,
                                  boolean update, char[] password, String token) {
-        super(Component.literal("Публикация"));
+        super(UiText.literal("Публикация"));
         this.returnScreen = returnScreen;
         this.gameDir = gameDir;
         this.state = state;

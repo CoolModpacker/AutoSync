@@ -34,7 +34,7 @@ public class AnalysisScreen extends BaseScreen {
     private String status = "Нажмите «Сканировать», чтобы проверить mods и config";
 
     public AnalysisScreen(Screen parent, State state) {
-        super(Component.literal("AM — анализ сборки"));
+        super(UiText.literal("AM — анализ сборки"));
         this.parent = parent;
         this.state = state;
     }
@@ -45,13 +45,13 @@ public class AnalysisScreen extends BaseScreen {
         int width = Math.min(160, (this.width - 40 - gap * 2) / 3);
         int left = this.width / 2 - (width * 3 + gap * 2) / 2;
         int y = 32;
-        addRenderableWidget(Buttons.builder(Component.literal("Сканировать"), button -> scan())
+        addRenderableWidget(Buttons.builder(UiText.literal("Сканировать"), button -> scan())
             .bounds(left, y, width, 20).build());
-        Button updates = Buttons.builder(Component.literal("Обновления модов"), button -> checkUpdates())
+        Button updates = Buttons.builder(UiText.literal("Обновления модов"), button -> checkUpdates())
             .bounds(left + width + gap, y, width, 20).build();
         updates.active = this.result != null && !this.busy;
         addRenderableWidget(updates);
-        Button report = Buttons.builder(Component.literal("Подробный отчёт"), button -> {
+        Button report = Buttons.builder(UiText.literal("Подробный отчёт"), button -> {
             if (this.result != null) {
                 ScreenUtil.setScreen(new AnalysisReportScreen(this, this.result));
             }
@@ -61,23 +61,23 @@ public class AnalysisScreen extends BaseScreen {
 
         int secondWidth = Math.min(150, (this.width - 40 - gap) / 2);
         int secondLeft = this.width / 2 - (secondWidth * 2 + gap) / 2;
-        addRenderableWidget(Buttons.builder(Component.literal("Отчёт JSON"), button -> writeReport(false))
+        addRenderableWidget(Buttons.builder(UiText.literal("Отчёт JSON"), button -> writeReport(false))
             .bounds(secondLeft, y + 24, secondWidth, 20).build());
-        addRenderableWidget(Buttons.builder(Component.literal("Отчёт HTML"), button -> writeReport(true))
+        addRenderableWidget(Buttons.builder(UiText.literal("Отчёт HTML"), button -> writeReport(true))
             .bounds(secondLeft + secondWidth + gap, y + 24, secondWidth, 20).build());
 
         int thirdWidth = Math.min(150, (this.width - 40 - gap) / 2);
         int thirdLeft = this.width / 2 - (thirdWidth * 2 + gap) / 2;
-        Button manifest = Buttons.builder(Component.literal("Экспорт манифеста"), button ->
+        Button manifest = Buttons.builder(UiText.literal("Экспорт манифеста"), button ->
             ScreenUtil.setScreen(new ManifestExportScreen(this, this.state, this.result)))
             .bounds(thirdLeft, y + 48, thirdWidth, 20).build();
         manifest.active = this.result != null;
         addRenderableWidget(manifest);
-        addRenderableWidget(Buttons.builder(Component.literal("Публикации"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Публикации"), button ->
             ScreenUtil.setScreen(new PublicationsScreen(this, this.state)))
             .bounds(thirdLeft + thirdWidth + gap, y + 48, thirdWidth, 20).build());
 
-        addRenderableWidget(Buttons.builder(Component.literal("Закрыть"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(this.width / 2 - 80, this.height - 28, 160, 20).build());
     }
@@ -88,7 +88,7 @@ public class AnalysisScreen extends BaseScreen {
         }
         this.busy = true;
         this.status = "Сканирование mods...";
-        this.rebuildWidgets();
+        this.rebuild();
         Path gameDir = PlatformHelper.getInstance().getGameDir();
         Thread thread = new Thread(() -> {
             AnalysisResult scanned;
@@ -114,7 +114,7 @@ public class AnalysisScreen extends BaseScreen {
                             + finalResult.issues.size() + ", обновлений: " + finalResult.updates.size();
                     }
                     if (ScreenUtil.currentScreen() == this) {
-                        this.rebuildWidgets();
+                        this.rebuild();
                     }
                 });
             }
@@ -129,7 +129,7 @@ public class AnalysisScreen extends BaseScreen {
         }
         this.busy = true;
         this.status = "Проверка обновлений модов...";
-        this.rebuildWidgets();
+        this.rebuild();
         AnalysisResult captured = this.result;
         String loader = PlatformHelper.getInstance().getPlatformName();
         String gameVersion = PlatformHelper.getInstance().getMinecraftVersion();
@@ -147,7 +147,7 @@ public class AnalysisScreen extends BaseScreen {
                         this.busy = false;
                         this.status = "Обновлений: " + captured.updates.size();
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -158,7 +158,7 @@ public class AnalysisScreen extends BaseScreen {
                         this.busy = false;
                         this.status = "Ошибка проверки: " + message(exception);
                         if (ScreenUtil.currentScreen() == this) {
-                            this.rebuildWidgets();
+                            this.rebuild();
                         }
                     });
                 }
@@ -174,7 +174,7 @@ public class AnalysisScreen extends BaseScreen {
         }
         this.busy = true;
         this.status = "Запись отчёта...";
-        this.rebuildWidgets();
+        this.rebuild();
         AnalysisResult captured = this.result;
         Path gameDir = PlatformHelper.getInstance().getGameDir();
         Thread thread = new Thread(() -> {
@@ -193,7 +193,7 @@ public class AnalysisScreen extends BaseScreen {
                     this.busy = false;
                     this.status = finalText;
                     if (ScreenUtil.currentScreen() == this) {
-                        this.rebuildWidgets();
+                        this.rebuild();
                     }
                 });
             }
