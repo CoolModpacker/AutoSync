@@ -70,11 +70,21 @@ tasks.withType(AbstractCopyTask).configureEach {
 }
 
 // Maven Central answers 429 under CI load; the Google mirror is byte-identical.
+// Loom also hardcodes Maven Central as a fallback artifact URL, which must be
+// rewritten separately from the repository's main URL.
 repositories.all { repo ->
     if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+        def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        def isCentral = { String url ->
+            url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')
+        }
         def url = repo.url.toString()
-        if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
-            repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        if (isCentral(url)) {
+            repo.url = mirror
+        }
+        def artifactUrls = repo.artifactUrls
+        if (artifactUrls.any { isCentral(it.toString()) }) {
+            repo.setArtifactUrls(artifactUrls.collect { isCentral(it.toString()) ? new URI(mirror) : it })
         }
     }
 }
