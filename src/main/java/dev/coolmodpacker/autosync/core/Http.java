@@ -1,119 +1,210 @@
 package dev.coolmodpacker.autosync.core;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.time.Duration;
 
 public final class Http {
 
     private static final long MAX_TEXT_BYTES = 16L * 1024 * 1024;
     private static final long MAX_DOWNLOAD_BYTES = 512L * 1024 * 1024;
-    private static final HttpClient CLIENT = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(20))
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build();
+    private static final int CONNECT_TIMEOUT_MS = 20_000;
+    private static final int READ_TIMEOUT_MS = 10 * 60 * 1000;
+    private static final int MAX_REDIRECTS = 5;
+    private static final String USER_AGENT = "AutoSync/1.0";
 
     private Http() {
     }
 
     public static String getString(String url) throws IOException, InterruptedException {
-        HttpRequest request = request(url)
-            .header("Accept", "application/json, text/plain, */*")
-            .GET()
-            .build();
-        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        checkStatus(url, response.statusCode());
-        if (response.body().length() > MAX_TEXT_BYTES) {
-            throw new IOException("Ответ слишком большой: " + url);
+        HttpURLConnection connection = open(url, "GET", null, "application/json, text/plain, */*");
+        try {
+            int status = connection.getResponseCode();
+            checkStatus(url, status);
+            long length = contentLength(connection);
+            if (length > MAX_TEXT_BYTES) {
+                throw new IOException("Ответ слишком большой: " + url);
+            }
+            return readText(url, connection.getInputStream(), MAX_TEXT_BYTES);
+        } finally {
+            connection.disconnect();
         }
-        return response.body();
     }
 
     public static String postJson(String url, String body) throws IOException, InterruptedException {
-        HttpRequest request = request(url)
-            .header("Accept", "application/json")
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
-            .build();
-        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        checkStatus(url, response.statusCode());
-        if (response.body().length() > MAX_TEXT_BYTES) {
-            throw new IOException("Ответ слишком большой: " + url);
+        HttpURLConnection connection = open(url, "POST", body, "application/json");
+        try {
+            int status = connection.getResponseCode();
+            checkStatus(url, status);
+            long length = contentLength(connection);
+            if (length > MAX_TEXT_BYTES) {
+                throw new IOException("Ответ слишком большой: " + url);
+            }
+            return readText(url, connection.getInputStream(), MAX_TEXT_BYTES);
+        } finally {
+            connection.disconnect();
         }
-        return response.body();
     }
 
     public static byte[] getBytes(String url, long maxBytes) throws IOException, InterruptedException {
-        HttpRequest request = request(url)
-            .header("Accept", "*/*")
-            .GET()
-            .build();
-        HttpResponse<byte[]> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
-        checkStatus(url, response.statusCode());
-        if (response.body().length > maxBytes) {
-            throw new IOException("Ответ слишком большой: " + url);
+        HttpURLConnection connection = open(url, "GET", null, "*/*");
+        try {
+            int status = connection.getResponseCode();
+            checkStatus(url, status);
+            long length = contentLength(connection);
+            if (length > maxBytes) {
+                throw new IOException("Ответ слишком большой: " + url);
+            }
+            return readBytes(url, connection.getInputStream(), maxBytes);
+        } finally {
+            connection.disconnect();
         }
-        return response.body();
     }
 
     public static long download(String url, Path destination, ProgressListener listener, String label)
         throws IOException, InterruptedException {
-        HttpRequest request = request(url)
-            .header("Accept", "application/octet-stream, */*")
-            .GET()
-            .build();
-        HttpResponse<InputStream> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        checkStatus(url, response.statusCode());
-        long total = response.headers().firstValueAsLong("Content-Length").orElse(-1L);
-        if (total > MAX_DOWNLOAD_BYTES) {
-            throw new IOException("Файл слишком большой: " + url);
-        }
-        Path parent = destination.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        long done = 0L;
-        try (InputStream input = response.body();
-             OutputStream output = Files.newOutputStream(destination,
-                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = input.read(buffer)) >= 0) {
-                output.write(buffer, 0, read);
-                done += read;
-                if (done > MAX_DOWNLOAD_BYTES) {
-                    throw new IOException("Файл слишком большой: " + url);
-                }
-                if (listener != null) {
-                    listener.update(label, done, total);
+        HttpURLConnection connection = open(url, "GET", null, "application/octet-stream, */*");
+        try {
+            int status = connection.getResponseCode();
+            checkStatus(url, status);
+            long total = contentLength(connection);
+            if (total > MAX_DOWNLOAD_BYTES) {
+                throw new IOException("Файл слишком большой: " + url);
+            }
+            Path parent = destination.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            long done = 0L;
+            try (InputStream input = connection.getInputStream();
+                 OutputStream output = Files.newOutputStream(destination,
+                     StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = input.read(buffer)) >= 0) {
+                    output.write(buffer, 0, read);
+                    done += read;
+                    if (done > MAX_DOWNLOAD_BYTES) {
+                        throw new IOException("Файл слишком большой: " + url);
+                    }
+                    if (listener != null) {
+                        listener.update(label, done, total);
+                    }
                 }
             }
+            return done;
+        } finally {
+            connection.disconnect();
         }
-        return done;
     }
 
-    private static HttpRequest.Builder request(String url) throws IOException {
-        URI uri;
+    private static HttpURLConnection open(String url, String method, String body, String accept)
+        throws IOException {
+        URL current = target(url);
+        String currentMethod = method;
+        String currentBody = body;
+        int redirects = 0;
+        while (true) {
+            HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("User-Agent", USER_AGENT);
+            connection.setRequestProperty("Accept", accept);
+            connection.setRequestMethod(currentMethod);
+            if (currentBody != null) {
+                byte[] bytes = currentBody.getBytes(StandardCharsets.UTF_8);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(bytes);
+                }
+            }
+            int status = connection.getResponseCode();
+            if (!isRedirect(status)) {
+                return connection;
+            }
+            String location = connection.getHeaderField("Location");
+            connection.disconnect();
+            if (location == null || location.isEmpty()) {
+                throw new IOException("HTTP " + status + " без заголовка Location: " + current);
+            }
+            if (redirects >= MAX_REDIRECTS) {
+                throw new IOException("Слишком много перенаправлений: " + url);
+            }
+            redirects++;
+            URL next;
+            try {
+                next = new URL(current, location);
+            } catch (MalformedURLException exception) {
+                throw new IOException("Некорректное перенаправление: " + location, exception);
+            }
+            if ("https".equalsIgnoreCase(current.getProtocol())
+                && "http".equalsIgnoreCase(next.getProtocol())) {
+                throw new IOException("Запрещено перенаправление с HTTPS на HTTP: " + next);
+            }
+            current = target(next.toString());
+            if (status == 303 || ((status == 301 || status == 302) && !"GET".equals(currentMethod))) {
+                currentMethod = "GET";
+                currentBody = null;
+            }
+        }
+    }
+
+    private static URL target(String url) throws IOException {
+        URL parsed;
         try {
-            uri = URI.create(url);
-        } catch (IllegalArgumentException exception) {
+            parsed = new URL(url);
+        } catch (MalformedURLException exception) {
             throw new IOException("Некорректная ссылка: " + url, exception);
         }
-        if (!"https".equalsIgnoreCase(uri.getScheme()) && !"http".equalsIgnoreCase(uri.getScheme())) {
+        String scheme = parsed.getProtocol();
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
             throw new IOException("Разрешены только HTTP и HTTPS: " + url);
         }
-        return HttpRequest.newBuilder(uri)
-            .timeout(Duration.ofMinutes(10))
-            .header("User-Agent", "AutoSync/1.0");
+        if (parsed.getHost() == null || parsed.getHost().isEmpty()) {
+            throw new IOException("Некорректная ссылка: " + url);
+        }
+        return parsed;
+    }
+
+    private static boolean isRedirect(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+    }
+
+    private static long contentLength(HttpURLConnection connection) {
+        return connection.getHeaderFieldLong("Content-Length", -1L);
+    }
+
+    private static String readText(String url, InputStream input, long maxBytes) throws IOException {
+        return new String(readBytes(url, input, maxBytes), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] readBytes(String url, InputStream input, long maxBytes) throws IOException {
+        try (InputStream stream = input) {
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16 * 1024];
+            long total = 0L;
+            int read;
+            while ((read = stream.read(buffer)) >= 0) {
+                total += read;
+                if (total > maxBytes) {
+                    throw new IOException("Ответ слишком большой: " + url);
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        }
     }
 
     private static void checkStatus(String url, int status) throws IOException {
