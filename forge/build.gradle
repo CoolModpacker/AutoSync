@@ -1,46 +1,163 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.wagyourtail.xyz/releases/' }
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        // Unimined covers Forge 1.16.5, which moddev's legacy engine rejects
+        classpath 'xyz.wagyourtail.unimined:xyz.wagyourtail.unimined.gradle.plugin:2.1.1'
+    }
+}
+
 plugins {
-    // Declared with an explicit version because version subprojects do not
-    // inherit the root project's plugin classpath under Gradle 9.
-    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+    // Version subprojects do not inherit the root project's plugin classpath
+    // under Gradle 9, so the version is repeated here. It stays unapplied for
+    // 1.16.5, which uses Unimined instead.
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148' apply false
     id 'multiloader-loader'
 }
 
-legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+def moddevForge = !stonecutter.eval(minecraft_version, '<1.17')
 
-    if (project.hasProperty('parchment_version')) {
-        parchment {
-            minecraftVersion = minecraft_version
-            mappingsVersion = parchment_version
+if (moddevForge) {
+    apply plugin: 'net.neoforged.moddev.legacyforge'
+
+    legacyForge {
+        version = "${minecraft_version}-${forge_version}"
+
+        if (project.hasProperty('parchment_version')) {
+            parchment {
+                minecraftVersion = minecraft_version
+                mappingsVersion = parchment_version
+            }
+        }
+
+        mods {
+            create(mod_id) {
+                sourceSet sourceSets.main
+            }
+        }
+
+        runs {
+            configureEach {
+                systemProperty 'forge.logging.markers', 'REGISTRIES'
+                systemProperty 'forge.logging.console.level', 'debug'
+            }
+            client { client() }
+            server {
+                server()
+                programArgument '--nogui'
+            }
         }
     }
 
-    mods {
-        create(mod_id) {
-            sourceSet sourceSets.main
+    dependencies {
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    }
+
+    mixin {
+        add sourceSets.main, "${mod_id}-forge.mixins.refmap.json"
+        config "${mod_id}-forge.mixins.json"
+    }
+} else {
+    apply plugin: 'xyz.wagyourtail.unimined'
+
+    unimined.minecraft {
+        version = minecraft_version
+        mappings {
+            mojmap()
+        }
+        forge forge_version
+        // The shared mixin config targets modern Java; declare the 1.16.5 one
+        // explicitly instead of letting discovery pick up both. The mods.toml
+        // is hand-written and expanded separately.
+        main.discoverMixinConfigs = false
+        main.emitLoaderMetadata = false
+    }
+
+    unimined.mod {
+        id = mod_id
+        name = mod_name
+        version = project.version.toString()
+        description = mod_description
+        license = mod_license
+        mixins {
+            create('autosync-forge') {
+                packageName = 'dev.coolmodpacker.autosync.mixin'
+                client 'client.TitleScreenMixin'
+                compatibilityLevel = 'JAVA_8'
+                minVersion = '0.8'
+                refmap = 'autosync-forge.mixins.refmap.json'
+            }
         }
     }
 
-    runs {
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            systemProperty 'forge.logging.console.level', 'debug'
+    afterEvaluate {
+        // Unimined brings the dead liteloader/mumfrey repositories back; they
+        // answer with HTTP 500 and poison typetools resolution.
+        repositories.removeAll { repo ->
+            def url = repo.hasProperty('url') ? repo.url.toString() : ''
+            url.contains('liteloader') || url.contains('mumfrey')
         }
-        client { client() }
-        server {
-            server()
-            programArgument '--nogui'
+        // Unimined asks for a real Java 8 toolchain; compile with the newer
+        // toolchain and --release 8 instead.
+        tasks.withType(JavaCompile).configureEach {
+            javaCompiler.set(javaToolchains.compilerFor {
+                languageVersion = JavaLanguageVersion.of(java_toolchain_version as int)
+            })
         }
     }
-}
 
-dependencies {
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
+    dependencies {
+        compileOnly 'org.spongepowered:mixin:0.8.5'
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    }
 
-mixin {
-    add sourceSets.main, "${mod_id}-forge.mixins.refmap.json"
-    config "${mod_id}-forge.mixins.json"
+    // Forge 1.16.5 gets its own mixin config with a Java 8 compatibility
+    // level, so the shared one must not be referenced by the manifest.
+    sourceSets.main.resources.exclude 'autosync.mixins.json'
+
+    var replaceProperties = [
+        version                : project.version,
+        mod_id                 : mod_id,
+        mod_name               : mod_name,
+        mod_description        : mod_description,
+        mod_authors            : mod_authors,
+        mod_license            : mod_license,
+        minecraft_version      : minecraft_version,
+        minecraft_version_range: project.hasProperty('minecraft_range')
+            ? project.property('minecraft_range')
+            : "[${minecraft_version}]"
+    ]
+    ['forge_version', 'forge_version_range', 'loader_version_range', 'neoforge_version_range', 'fabric_loader_range', 'minecraft_range', 'java_version'].each {
+        if (project.hasProperty(it)) replaceProperties[it] = project.property(it)
+    }
+
+    // Unimined's metadata wiring calls getFile() on every processResources
+    // detail, which expanded details do not support. Expand the template in a
+    // separate step and add the result to the jar instead.
+    tasks.named('processResources', ProcessResources).configure {
+        exclude 'META-INF/mods.toml'
+    }
+    tasks.named('jar', Jar).configure {
+        from(project.parent.file('src/main/resources')) {
+            include 'META-INF/mods.toml'
+            expand replaceProperties
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs += [
+            "-AreobfTsrgFile=${projectDir}/mixin-mappings.tsrg",
+            "-AoutTsrgFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json.mappings.tsrg",
+            "-AoutRefMapFile=${buildDir}/mixin/${mod_id}-forge.mixins.refmap.json",
+            '-AmappingTypes=tsrg',
+            '-ApluginVersion=0.7',
+            '-AdefaultObfuscationEnv=searge'
+        ]
+    }
 }
 
 tasks.named('jar', Jar).configure {
