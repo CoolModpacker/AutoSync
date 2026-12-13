@@ -19,6 +19,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - target: ':forge:1.16.5'
+            artifact: 'forge-1.16.5'
+            path: 'forge/versions/1.16.5/build/libs'
           - target: ':forge:1.18.2'
             artifact: 'forge-1.18.2'
             path: 'forge/versions/1.18.2/build/libs'
