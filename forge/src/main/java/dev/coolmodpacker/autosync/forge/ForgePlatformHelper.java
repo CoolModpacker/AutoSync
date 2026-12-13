@@ -65,7 +65,8 @@ public class ForgePlatformHelper implements PlatformHelper {
 
     @Override
     public Path getSelfJar() {
-        var file = ModList.get().getModFileById(Constants.MOD_ID);
+        net.minecraftforge.fml.loading.moddiscovery.ModFileInfo file =
+            ModList.get().getModFileById(Constants.MOD_ID);
         return file == null ? null : file.getFile().getFilePath();
     }
 }
