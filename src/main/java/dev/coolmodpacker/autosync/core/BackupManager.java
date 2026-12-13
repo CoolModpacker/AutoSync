@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.stream.Collectors;
 
 public final class BackupManager {
 
@@ -60,7 +61,7 @@ public final class BackupManager {
             List<Path> directories = stream
                 .filter(Files::isDirectory)
                 .sorted(Comparator.comparing(path -> path.getFileName().toString(), Comparator.reverseOrder()))
-                .toList();
+                .collect(Collectors.toList());
             int safeKeep = Math.max(1, keep);
             for (int i = safeKeep; i < directories.size(); i++) {
                 deleteRecursively(directories.get(i));
@@ -75,7 +76,7 @@ public final class BackupManager {
             return;
         }
         try (Stream<Path> stream = Files.walk(path)) {
-            for (Path current : stream.sorted(Comparator.reverseOrder()).toList()) {
+            for (Path current : stream.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) {
                 Files.deleteIfExists(current);
             }
         }

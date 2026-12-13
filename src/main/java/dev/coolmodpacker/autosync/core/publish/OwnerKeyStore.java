@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * File layout used by the publishing screens. Key files live in the pack
@@ -52,7 +53,7 @@ public final class OwnerKeyStore {
         if (!Files.isRegularFile(path)) {
             return null;
         }
-        return Json.read(Json.object(Files.readString(path, StandardCharsets.UTF_8)),
+        return Json.read(Json.object(Io.read(path)),
             PackService.KeyFile.class);
     }
 
@@ -61,7 +62,7 @@ public final class OwnerKeyStore {
         if (!Files.isRegularFile(path)) {
             return null;
         }
-        return Json.read(Json.object(Files.readString(path, StandardCharsets.UTF_8)),
+        return Json.read(Json.object(Io.read(path)),
             PackService.ProofFile.class);
     }
 
@@ -96,6 +97,6 @@ public final class OwnerKeyStore {
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        Files.writeString(path, text + "\n", StandardCharsets.UTF_8);
+        Io.write(path, text + "\n");
     }
 }

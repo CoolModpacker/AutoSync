@@ -30,7 +30,7 @@ public final class PackDefinition {
     }
 
     public String displayName() {
-        return name == null || name.isBlank() ? id : name;
+        return name == null || name.trim().isEmpty() ? id : name;
     }
 
     public void normalize() {

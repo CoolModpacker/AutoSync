@@ -12,6 +12,7 @@ import com.google.gson.JsonParser;
 import dev.coolmodpacker.autosync.core.Hashes;
 import dev.coolmodpacker.autosync.core.ProgressListener;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -19,8 +20,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,10 +42,10 @@ import java.util.zip.ZipFile;
 public final class Analyzer {
 
     private static final long MAX_METADATA_BYTES = 4L * 1024 * 1024;
-    private static final Set<String> BUILTIN = Set.of(
+    private static final Set<String> BUILTIN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
         "minecraft", "forge", "neoforge", "fabricloader", "fabric-loader", "fabric",
         "fabric-api", "fabric_api", "java", "quilt_loader", "quiltloader",
-        "quilted_fabric_api", "quilt_loader", "javafml", "lowcodefml", "mcp");
+        "quilted_fabric_api", "quilt_loader", "javafml", "lowcodefml", "mcp")));
 
     private Analyzer() {
     }
@@ -338,7 +342,7 @@ public final class Analyzer {
         Map<String, List<AnalysisResult.ModInfo>> ids = new LinkedHashMap<>();
         Map<String, List<AnalysisResult.ModInfo>> hashes = new LinkedHashMap<>();
         for (AnalysisResult.ModInfo mod : result.mods) {
-            if (mod.modId != null && !mod.modId.isBlank()) {
+            if (mod.modId != null && !mod.modId.trim().isEmpty()) {
                 ids.computeIfAbsent(mod.modId, key -> new ArrayList<>()).add(mod);
             }
             if (mod.sha512 != null) {
@@ -409,10 +413,18 @@ public final class Analyzer {
         result.stats.total = result.mods.size();
         for (AnalysisResult.ModInfo mod : result.mods) {
             switch (mod.side == null ? "unknown" : mod.side) {
-                case "client" -> result.stats.client++;
-                case "server" -> result.stats.server++;
-                case "both" -> result.stats.both++;
-                default -> result.stats.unknown++;
+                case "client":
+                    result.stats.client++;
+                    break;
+                case "server":
+                    result.stats.server++;
+                    break;
+                case "both":
+                    result.stats.both++;
+                    break;
+                default:
+                    result.stats.unknown++;
+                    break;
             }
         }
     }
@@ -439,11 +451,16 @@ public final class Analyzer {
             throw new IOException("Слишком большой файл метаданных: " + entry);
         }
         try (InputStream input = zip.getInputStream(zipEntry)) {
-            byte[] bytes = input.readNBytes((int) MAX_METADATA_BYTES + 1);
-            if (bytes.length > MAX_METADATA_BYTES) {
-                throw new IOException("Слишком большой файл метаданных: " + entry);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8 * 1024];
+            int read;
+            while ((read = input.read(buffer)) >= 0) {
+                output.write(buffer, 0, read);
+                if (output.size() > MAX_METADATA_BYTES) {
+                    throw new IOException("Слишком большой файл метаданных: " + entry);
+                }
             }
-            return new String(bytes, StandardCharsets.UTF_8);
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
@@ -471,6 +488,13 @@ public final class Analyzer {
         return element.getAsString();
     }
 
-    private record ParsedDependency(String id, String range) {
+    private static final class ParsedDependency {
+        private final String id;
+        private final String range;
+
+        private ParsedDependency(String id, String range) {
+            this.id = id;
+            this.range = range;
+        }
     }
 }

@@ -13,8 +13,6 @@ import dev.coolmodpacker.autosync.core.Json;
 import dev.coolmodpacker.autosync.core.ProgressListener;
 import dev.coolmodpacker.autosync.core.Version;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -39,7 +37,7 @@ public final class ModrinthClient {
             if (listener != null) {
                 listener.update("Проверка обновлений: " + mod.name, i + 1, mods.size());
             }
-            if (mod.modId == null || mod.modId.isBlank()) {
+            if (mod.modId == null || mod.modId.trim().isEmpty()) {
                 continue;
             }
             try {
@@ -177,7 +175,7 @@ public final class ModrinthClient {
     }
 
     private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+        return dev.coolmodpacker.autosync.core.Urls.encode(value);
     }
 
     private static String string(JsonObject object, String key) {

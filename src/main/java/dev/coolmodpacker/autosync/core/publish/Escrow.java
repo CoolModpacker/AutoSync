@@ -24,6 +24,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * Encrypted key escrow. The author's private key is wrapped with a random
@@ -106,7 +107,7 @@ public final class Escrow {
     }
 
     public static PrivateKey readPrivateKey(Path path) throws IOException, GeneralSecurityException {
-        String text = Files.readString(path, StandardCharsets.UTF_8);
+        String text = Io.read(path);
         String base64 = text
             .replace("-----BEGIN PRIVATE KEY-----", "")
             .replace("-----END PRIVATE KEY-----", "")
@@ -146,7 +147,7 @@ public final class Escrow {
 
     private static String required(Map<String, String> fields, String key) throws GeneralSecurityException {
         String value = fields.get(key);
-        if (value == null || value.isBlank()) {
+        if (value == null || value.trim().isEmpty()) {
             throw new GeneralSecurityException("В escrow нет поля " + key);
         }
         return value;

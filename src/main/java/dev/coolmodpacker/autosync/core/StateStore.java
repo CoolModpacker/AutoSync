@@ -34,7 +34,7 @@ public final class StateStore {
             return new State();
         }
         try {
-            String text = Files.readString(path, StandardCharsets.UTF_8);
+            String text = Io.read(path);
             State state = Json.read(Json.object(text), State.class);
             if (state.ignored == null) {
                 state.ignored = new java.util.LinkedHashMap<>();
@@ -61,8 +61,7 @@ public final class StateStore {
         Files.createDirectories(directory);
         Path path = directory.resolve(STATE_FILE);
         Path temporary = directory.resolve(STATE_FILE + ".tmp");
-        Files.writeString(temporary, Json.write(state), StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        Io.write(temporary, Json.write(state), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         try {
             Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException exception) {

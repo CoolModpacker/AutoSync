@@ -60,7 +60,7 @@ public class ProgressScreen extends BaseScreen {
                 Minecraft minecraft = Minecraft.getInstance();
                 if (minecraft != null) {
                     minecraft.execute(() -> ScreenUtil.setScreen(new MessageScreen(this.returnScreen,
-                        "Ошибка обновления", java.util.List.of(text), "Назад")));
+                        "Ошибка обновления", java.util.Collections.singletonList(text), "Назад")));
                 }
             }
         }, "AutoSync-apply");

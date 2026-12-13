@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * Signed manifest of critical pack files. The signature covers the pack id,
@@ -157,7 +158,7 @@ public final class Proof {
         }
         try {
             dev.coolmodpacker.autosync.core.PackDefinition definition = Json.read(
-                Json.object(Files.readString(definitionPath, StandardCharsets.UTF_8)),
+                Json.object(Io.read(definitionPath)),
                 dev.coolmodpacker.autosync.core.PackDefinition.class);
             List<String> images = new ArrayList<>();
             if (definition.icon != null) {
@@ -170,7 +171,7 @@ public final class Proof {
                 images.addAll(definition.screenshots);
             }
             for (String image : images) {
-                if (image == null || image.isBlank() || image.startsWith("http://")
+                if (image == null || image.trim().isEmpty() || image.startsWith("http://")
                     || image.startsWith("https://")) {
                     continue;
                 }

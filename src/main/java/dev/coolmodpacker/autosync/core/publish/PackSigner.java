@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * Creates and verifies the public key.json, escrow.bin and proof.json triplet.
@@ -76,7 +77,7 @@ public final class PackSigner {
     }
 
     public static String readText(Path path) throws IOException {
-        return Files.isRegularFile(path) ? Files.readString(path, StandardCharsets.UTF_8) : null;
+        return Files.isRegularFile(path) ? Io.read(path) : null;
     }
 
     public static final class VerifyResult {

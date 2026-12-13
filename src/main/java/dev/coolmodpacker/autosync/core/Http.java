@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public final class Http {
 
@@ -49,6 +51,19 @@ public final class Http {
                 throw new IOException("Ответ слишком большой: " + url);
             }
             return readText(url, connection.getInputStream(), MAX_TEXT_BYTES);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    public static Response request(String method, String url, String body, Map<String, String> headers)
+        throws IOException, InterruptedException {
+        HttpURLConnection connection = open(url, method, body, headers);
+        try {
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String text = stream == null ? "" : readText(url, stream, MAX_TEXT_BYTES);
+            return new Response(status, text);
         } finally {
             connection.disconnect();
         }
@@ -108,9 +123,17 @@ public final class Http {
 
     private static HttpURLConnection open(String url, String method, String body, String accept)
         throws IOException {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", accept);
+        return open(url, method, body, headers);
+    }
+
+    private static HttpURLConnection open(String url, String method, String body, Map<String, String> headers)
+        throws IOException {
         URL current = target(url);
         String currentMethod = method;
         String currentBody = body;
+        Map<String, String> currentHeaders = new LinkedHashMap<>(headers);
         int redirects = 0;
         while (true) {
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
@@ -119,12 +142,16 @@ public final class Http {
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", USER_AGENT);
-            connection.setRequestProperty("Accept", accept);
+            for (Map.Entry<String, String> header : currentHeaders.entrySet()) {
+                connection.setRequestProperty(header.getKey(), header.getValue());
+            }
             connection.setRequestMethod(currentMethod);
             if (currentBody != null) {
                 byte[] bytes = currentBody.getBytes(StandardCharsets.UTF_8);
                 connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json");
+                if (currentHeaders.get("Content-Type") == null) {
+                    connection.setRequestProperty("Content-Type", "application/json");
+                }
                 connection.setFixedLengthStreamingMode(bytes.length);
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(bytes);
@@ -152,6 +179,9 @@ public final class Http {
             if ("https".equalsIgnoreCase(current.getProtocol())
                 && "http".equalsIgnoreCase(next.getProtocol())) {
                 throw new IOException("Запрещено перенаправление с HTTPS на HTTP: " + next);
+            }
+            if (!current.getHost().equalsIgnoreCase(next.getHost())) {
+                currentHeaders.remove("Authorization");
             }
             current = target(next.toString());
             if (status == 303 || ((status == 301 || status == 302) && !"GET".equals(currentMethod))) {
@@ -210,6 +240,24 @@ public final class Http {
     private static void checkStatus(String url, int status) throws IOException {
         if (status < 200 || status >= 300) {
             throw new IOException("HTTP " + status + ": " + url);
+        }
+    }
+
+    public static final class Response {
+        private final int status;
+        private final String body;
+
+        public Response(int status, String body) {
+            this.status = status;
+            this.body = body;
+        }
+
+        public int status() {
+            return this.status;
+        }
+
+        public String body() {
+            return this.body;
         }
     }
 }

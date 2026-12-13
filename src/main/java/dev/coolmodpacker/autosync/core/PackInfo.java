@@ -28,15 +28,15 @@ public final class PackInfo {
     public boolean community;
 
     public String branchOrDefault() {
-        return branch == null || branch.isBlank() ? "main" : branch;
+        return branch == null || branch.trim().isEmpty() ? "main" : branch;
     }
 
     public String displayName() {
-        return name == null || name.isBlank() ? id : name;
+        return name == null || name.trim().isEmpty() ? id : name;
     }
 
     public String authorName() {
-        if (author != null && !author.isBlank()) {
+        if (author != null && !author.trim().isEmpty()) {
             return author;
         }
         if (repo != null && repo.contains("/")) {
@@ -88,7 +88,7 @@ public final class PackInfo {
     }
 
     public boolean isValid() {
-        if (id == null || id.isBlank() || repo == null
+        if (id == null || id.trim().isEmpty() || repo == null
             || !repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) {
             return false;
         }

@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import dev.coolmodpacker.autosync.core.Io;
 
 public final class ReportWriter {
 
@@ -23,13 +24,13 @@ public final class ReportWriter {
 
     public static Path writeJson(Path gameDir, AnalysisResult result) throws IOException {
         Path path = reportPath(gameDir, "json");
-        Files.writeString(path, Json.write(result) + "\n", StandardCharsets.UTF_8);
+        Io.write(path, Json.write(result) + "\n");
         return path;
     }
 
     public static Path writeHtml(Path gameDir, AnalysisResult result) throws IOException {
         Path path = reportPath(gameDir, "html");
-        Files.writeString(path, html(result), StandardCharsets.UTF_8);
+        Io.write(path, html(result));
         return path;
     }
 
@@ -114,11 +115,14 @@ public final class ReportWriter {
         if (value == null) {
             return "";
         }
-        return switch (value.toLowerCase(Locale.ROOT)) {
-            case "error" -> "error";
-            case "warn" -> "warn";
-            default -> "ok";
-        };
+        switch (value.toLowerCase(Locale.ROOT)) {
+            case "error":
+                return "error";
+            case "warn":
+                return "warn";
+            default:
+                return "ok";
+        }
     }
 
     private static String escape(String value) {

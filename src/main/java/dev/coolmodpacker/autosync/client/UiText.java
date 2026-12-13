@@ -10,7 +10,7 @@ public final class UiText {
 
     public static List<String> wrap(String text, int maxChars) {
         List<String> lines = new ArrayList<>();
-        if (text == null || text.isBlank()) {
+        if (text == null || text.trim().isEmpty()) {
             return lines;
         }
         String[] words = text.split("\\s+");

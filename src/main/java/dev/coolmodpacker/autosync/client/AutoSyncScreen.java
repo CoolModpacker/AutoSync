@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
 public class AutoSyncScreen extends BaseScreen {
 
@@ -53,38 +54,46 @@ public class AutoSyncScreen extends BaseScreen {
         CheckResult check = this.result;
         CheckResult.Status self = check.selfStatus;
         switch (self) {
-            case UPDATE_AVAILABLE -> {
+            case UPDATE_AVAILABLE: {
                 SelfUpdate update = check.selfUpdate;
                 addLine("AutoSync: " + text(check.currentModVersion) + " → " + text(update.version), y, 0xFFFF55);
                 addUpdateButtons(y + 17, this::openSelfConfirm, this::ignoreSelf);
                 y += 43;
+                break;
             }
-            case UP_TO_DATE -> {
+            case UP_TO_DATE: {
                 addLine("AutoSync " + text(check.currentModVersion) + " — обновлений нет", y, 0x55FF55);
                 y += 23;
+                break;
             }
-            case IGNORED -> {
+            case IGNORED: {
                 addLine("AutoSync: эта версия пропущена", y, 0xAAAAAA);
                 y += 23;
+                break;
             }
-            case NO_VARIANT -> {
+            case NO_VARIANT: {
                 addLine("AutoSync: нет сборки для этой версии игры", y, 0xAAAAAA);
                 y += 23;
+                break;
             }
-            case ERROR -> {
+            case ERROR: {
                 addLine("AutoSync: ошибка проверки", y, 0xFF5555);
                 y += 23;
+                break;
             }
-            default -> {
+            default: {
                 addLine("AutoSync: проверка...", y, 0xAAAAAA);
                 y += 23;
+                break;
             }
         }
 
         CheckResult.Status pack = check.packStatus;
         switch (pack) {
-            case NO_SELECTED_PACK -> addLine("Сборка не выбрана", y, 0xFFFF55);
-            case UPDATE_AVAILABLE -> {
+            case NO_SELECTED_PACK:
+                addLine("Сборка не выбрана", y, 0xFFFF55);
+                break;
+            case UPDATE_AVAILABLE: {
                 PackUpdate update = check.packUpdate;
                 String name = update.info.displayName();
                 String from = text(check.currentPackVersion);
@@ -92,35 +101,42 @@ public class AutoSyncScreen extends BaseScreen {
                 addLine("Сборка " + name + ": " + from + " → " + to, y, 0xFFFF55);
                 addUpdateButtons(y + 17, this::openPackConfirm, this::ignorePack);
                 y += 43;
+                break;
             }
-            case UP_TO_DATE -> {
+            case UP_TO_DATE: {
                 addLine("Сборка " + text(check.selectedPackName) + " " + text(check.currentPackVersion)
                     + " — обновлений нет", y, 0x55FF55);
                 y += 23;
+                break;
             }
-            case IGNORED -> {
+            case IGNORED: {
                 addLine("Сборка: эта версия пропущена", y, 0xAAAAAA);
                 y += 23;
+                break;
             }
-            case NO_VARIANT -> {
+            case NO_VARIANT: {
                 addLine("Для этой версии игры нет варианта сборки", y, 0xFF5555);
                 y += 23;
+                break;
             }
-            case BLOCKED -> {
+            case BLOCKED: {
                 addLine("Сначала обновите AutoSync", y, 0xFFFF55);
                 y += 23;
+                break;
             }
-            case ERROR -> {
+            case ERROR: {
                 addLine("Сборка: ошибка проверки", y, 0xFF5555);
                 y += 23;
+                break;
             }
-            default -> {
+            default: {
                 addLine("Сборка: проверка...", y, 0xAAAAAA);
                 y += 23;
+                break;
             }
         }
 
-        if (this.localError != null && !this.localError.isBlank()) {
+        if (this.localError != null && !this.localError.trim().isEmpty()) {
             for (String line : UiText.wrap(this.localError, 52)) {
                 if (y > this.height - 75) {
                     break;
@@ -204,7 +220,7 @@ public class AutoSyncScreen extends BaseScreen {
                 Constants.LOGGER.warn("Ошибка проверки AutoSync", exception);
             }
             CheckResult finalCheck = check;
-            var minecraft = net.minecraft.client.Minecraft.getInstance();
+            net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
             if (minecraft != null) {
                 minecraft.execute(() -> {
                     if (myGeneration != this.generation) {
@@ -301,7 +317,7 @@ public class AutoSyncScreen extends BaseScreen {
         } catch (IOException exception) {
             this.localError = "Не удалось сохранить состояние: " + exception.getMessage();
             ScreenUtil.setScreen(new MessageScreen(this, "Ошибка",
-                List.of("Не удалось сохранить состояние AutoSync", text(exception.getMessage())), "Назад"));
+                Arrays.asList("Не удалось сохранить состояние AutoSync", text(exception.getMessage())), "Назад"));
             return false;
         }
     }
@@ -341,7 +357,7 @@ public class AutoSyncScreen extends BaseScreen {
     }
 
     private static String text(String value) {
-        return value == null || value.isBlank() ? "нет" : value;
+        return value == null || value.trim().isEmpty() ? "нет" : value;
     }
 
     private static String formatBytes(long bytes) {
@@ -354,6 +370,17 @@ public class AutoSyncScreen extends BaseScreen {
         return String.format(java.util.Locale.ROOT, "%.1f МБ", bytes / (1024.0 * 1024.0));
     }
 
-    private record Line(String text, int y, int color, boolean centered) {
+    private static final class Line {
+        private final String text;
+        private final int y;
+        private final int color;
+        private final boolean centered;
+
+        private Line(String text, int y, int color, boolean centered) {
+            this.text = text;
+            this.y = y;
+            this.color = color;
+            this.centered = centered;
+        }
     }
 }

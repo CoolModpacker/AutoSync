@@ -68,7 +68,7 @@ public class PackDetailsScreen extends BaseScreen {
 
     private List<String> images() {
         List<String> result = new ArrayList<>();
-        if (this.info.bannerUrl() != null && !this.info.bannerUrl().isBlank()) {
+        if (this.info.bannerUrl() != null && !this.info.bannerUrl().trim().isEmpty()) {
             result.add(this.info.bannerUrl());
         }
         result.addAll(this.info.screenshotUrls());
@@ -163,7 +163,7 @@ public class PackDetailsScreen extends BaseScreen {
     }
 
     private String version() {
-        if (this.variant != null && this.variant.version != null && !this.variant.version.isBlank()) {
+        if (this.variant != null && this.variant.version != null && !this.variant.version.trim().isEmpty()) {
             return this.variant.version;
         }
         return this.manifest == null ? "?" : String.valueOf(this.manifest.version);
@@ -199,13 +199,13 @@ public class PackDetailsScreen extends BaseScreen {
             meta.append("MC: ").append(String.join(", ", this.info.minecraft));
         }
         graphics.text(this.font, UiText.shortText(meta.toString(), 70), textX, 70, 0xFFAAAAAA, false);
-        if (this.info.updatedAt != null && !this.info.updatedAt.isBlank()) {
+        if (this.info.updatedAt != null && !this.info.updatedAt.trim().isEmpty()) {
             graphics.text(this.font, "Обновлено: " + this.info.updatedAt,
                 textX, 82, 0xFF888888, false);
         }
         int y = 96;
         String description = this.info.description;
-        if (description == null || description.isBlank()) {
+        if (description == null || description.trim().isEmpty()) {
             description = "Описание не указано.";
         }
         for (String line : UiText.wrap(description, 74)) {

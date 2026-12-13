@@ -23,6 +23,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import dev.coolmodpacker.autosync.core.Io;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /**
  * Builds manifests/<loader>-<mc>.json from a scanned pack. Download URLs come
@@ -46,7 +49,7 @@ public final class ManifestExporter {
         manifest.version = version;
         manifest.minecraft = gameVersion;
         manifest.loader = loader;
-        manifest.allowedRoots = List.of("mods", "config");
+        manifest.allowedRoots = Arrays.asList("mods", "config");
 
         int index = 0;
         for (AnalysisResult.ModInfo mod : analysis.mods) {
@@ -92,7 +95,7 @@ public final class ManifestExporter {
         long configTotal = 0L;
         if (Files.isDirectory(config)) {
             try (Stream<Path> stream = Files.walk(config)) {
-                List<Path> files = stream.filter(Files::isRegularFile).sorted().toList();
+                List<Path> files = stream.filter(Files::isRegularFile).sorted().collect(Collectors.toList());
                 for (Path file : files) {
                     long size = Files.size(file);
                     if (size > MAX_CONFIG_BYTES || configTotal + size > MAX_CONFIG_TOTAL) {
@@ -116,7 +119,7 @@ public final class ManifestExporter {
         Path directory = gameDir.resolve("manifests");
         Files.createDirectories(directory);
         Path target = directory.resolve(loader + "-" + gameVersion + ".json");
-        Files.writeString(target, Json.write(manifest) + "\n", StandardCharsets.UTF_8);
+        Io.write(target, Json.write(manifest) + "\n");
         result.path = target;
         result.complete = result.unresolved.isEmpty();
         result.modCount = manifest.files.size();
@@ -130,7 +133,7 @@ public final class ManifestExporter {
             return result;
         }
         try {
-            JsonObject root = Json.object(Files.readString(path, StandardCharsets.UTF_8));
+            JsonObject root = Json.object(Io.read(path));
             JsonObject sources = root.has("sources") && root.get("sources").isJsonObject()
                 ? root.getAsJsonObject("sources") : root;
             for (Map.Entry<String, JsonElement> entry : sources.entrySet()) {

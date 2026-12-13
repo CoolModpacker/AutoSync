@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import dev.coolmodpacker.autosync.core.Io;
+import java.util.stream.Collectors;
 
 /**
  * Public version history. Files are stored under history/ and can be read
@@ -80,7 +82,7 @@ public final class HistoryService {
         for (Map.Entry<String, InstalledFile> installed : state.installed.entrySet()) {
             String path = installed.getKey();
             InstalledFile file = installed.getValue();
-            if (file == null || file.modId == null || file.modId.isBlank() || !path.startsWith("mods/")) {
+            if (file == null || file.modId == null || file.modId.trim().isEmpty() || !path.startsWith("mods/")) {
                 continue;
             }
             ModEntry mod = new ModEntry();
@@ -98,7 +100,7 @@ public final class HistoryService {
         Path directory = packDir.resolve(DIRECTORY);
         Files.createDirectories(directory);
         Path target = directory.resolve(safeVersion(entry.version) + ".json");
-        Files.writeString(target, Json.write(entry) + "\n", StandardCharsets.UTF_8);
+        Io.write(target, Json.write(entry) + "\n");
         updateIndex(packDir);
     }
 
@@ -113,10 +115,10 @@ public final class HistoryService {
                 .filter(path -> path.getFileName().toString().endsWith(".json"))
                 .filter(path -> !path.getFileName().toString().equals(INDEX))
                 .sorted()
-                .toList();
+                .collect(Collectors.toList());
             for (Path file : files) {
                 try {
-                    result.add(Json.read(Json.object(Files.readString(file, StandardCharsets.UTF_8)),
+                    result.add(Json.read(Json.object(Io.read(file)),
                         HistoryEntry.class));
                 } catch (Exception ignored) {
                     // A broken history file must not hide the rest.
@@ -146,7 +148,7 @@ public final class HistoryService {
             summary.updated = entry.updated == null ? 0 : entry.updated.size();
             index.versions.add(summary);
         }
-        Files.writeString(directory.resolve(INDEX), Json.write(index) + "\n", StandardCharsets.UTF_8);
+        Io.write(directory.resolve(INDEX), Json.write(index) + "\n");
     }
 
     public static Map<String, String> configHashes(Path packDir) throws IOException {
@@ -156,7 +158,7 @@ public final class HistoryService {
             return result;
         }
         try (Stream<Path> stream = Files.walk(config)) {
-            List<Path> files = stream.filter(Files::isRegularFile).sorted().toList();
+            List<Path> files = stream.filter(Files::isRegularFile).sorted().collect(Collectors.toList());
             for (Path file : files) {
                 String relative = packDir.relativize(file).toString().replace('\\', '/');
                 result.put(relative, dev.coolmodpacker.autosync.core.Hashes.sha512(file));

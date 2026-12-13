@@ -102,7 +102,7 @@ public class PacksScreen extends BaseScreen {
             this.width / 2, 126, 0xE0E0E0);
         graphics.centeredText(this.font, "AM — анализ Auto-Modpacker (MIT)",
             this.width / 2, 140, 0xE0E0E0);
-        if (this.state.selectedPack != null && !this.state.selectedPack.isBlank()) {
+        if (this.state.selectedPack != null && !this.state.selectedPack.trim().isEmpty()) {
             graphics.centeredText(this.font, "Текущая сборка: " + this.state.selectedPack,
                 this.width / 2, this.height - 52, 0x55FF55);
         }

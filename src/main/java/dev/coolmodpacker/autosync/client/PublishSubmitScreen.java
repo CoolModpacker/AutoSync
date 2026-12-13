@@ -68,7 +68,7 @@ public class PublishSubmitScreen extends BaseScreen {
         this.token.setMaxLength(255);
         this.token.setHint(Component.literal("GitHub token с правом repo (classic)"));
         String saved = PublicationStore.loadToken(PlatformHelper.getInstance().getGameDir());
-        if (saved != null && !saved.isBlank()) {
+        if (saved != null && !saved.trim().isEmpty()) {
             this.token.setValue(saved);
         }
         this.addRenderableWidget(this.token);
@@ -92,7 +92,7 @@ public class PublishSubmitScreen extends BaseScreen {
         if (!this.update && !pass.equals(this.repeat.getValue())) {
             this.errors.add("Пароли не совпадают.");
         }
-        if (tokenValue.isBlank()) {
+        if (tokenValue.trim().isEmpty()) {
             this.errors.add("Введите GitHub token. Без него нельзя открыть PR.");
         }
         if (!this.errors.isEmpty()) {

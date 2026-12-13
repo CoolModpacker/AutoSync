@@ -57,7 +57,7 @@ public class PackSelectScreen extends BaseScreen {
         for (int i = from; i < to; i++) {
             PackInfo pack = this.packs.get(i);
             String label = pack.displayName();
-            if (pack.description != null && !pack.description.isBlank()) {
+            if (pack.description != null && !pack.description.trim().isEmpty()) {
                 label += " — " + pack.description;
             }
             label = UiText.shortText(label, 48);

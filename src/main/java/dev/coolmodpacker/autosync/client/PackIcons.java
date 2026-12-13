@@ -44,7 +44,7 @@ public final class PackIcons {
     }
 
     public static Object getWithLimit(String url, long maxBytes) {
-        if (url == null || url.isBlank()) {
+        if (url == null || url.trim().isEmpty()) {
             return null;
         }
         String cacheKey = url + "#" + maxBytes;

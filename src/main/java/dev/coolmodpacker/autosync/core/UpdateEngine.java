@@ -60,7 +60,7 @@ public final class UpdateEngine {
                 if (spec.content != null) {
                     byte[] bytes = UpdatePlan.contentBytes(spec);
                     String actualHash = Hashes.sha512(bytes);
-                    if (expectedHash == null || expectedHash.isBlank()) {
+                    if (expectedHash == null || expectedHash.trim().isEmpty()) {
                         expectedHash = actualHash;
                     }
                     if (!Hashes.matches(expectedHash, actualHash)) {
@@ -69,10 +69,10 @@ public final class UpdateEngine {
                     temporary = temporaryFile(gameDir);
                     Files.write(temporary, bytes);
                 } else {
-                    if (url == null || url.isBlank()) {
+                    if (url == null || url.trim().isEmpty()) {
                         throw new IOException("Нет ссылки на файл: " + planned.path);
                     }
-                    if (expectedHash == null || expectedHash.isBlank()) {
+                    if (expectedHash == null || expectedHash.trim().isEmpty()) {
                         throw new IOException("Нет SHA-512 для файла: " + planned.path);
                     }
                     url = GitHubUrls.resolve(update.info.baseRoot(), url);
@@ -221,7 +221,7 @@ public final class UpdateEngine {
             return result;
         }
         for (PackFile file : update.manifest.files) {
-            if (file.meta == null || file.meta.isBlank() || result.containsKey(file.meta)) {
+            if (file.meta == null || file.meta.trim().isEmpty() || result.containsKey(file.meta)) {
                 continue;
             }
             try {
@@ -245,16 +245,16 @@ public final class UpdateEngine {
             if (meta == null) {
                 continue;
             }
-            if (file.url == null || file.url.isBlank()) {
+            if (file.url == null || file.url.trim().isEmpty()) {
                 file.url = meta.url;
             }
-            if (file.sha512 == null || file.sha512.isBlank()) {
+            if (file.sha512 == null || file.sha512.trim().isEmpty()) {
                 file.sha512 = meta.sha512;
             }
             if (file.size == null) {
                 file.size = meta.size;
             }
-            if (file.modId == null || file.modId.isBlank()) {
+            if (file.modId == null || file.modId.trim().isEmpty()) {
                 file.modId = meta.id;
             }
         }
@@ -265,17 +265,17 @@ public final class UpdateEngine {
     }
 
     private static String versionOf(PackUpdate update) {
-        if (update.variant != null && update.variant.version != null && !update.variant.version.isBlank()) {
+        if (update.variant != null && update.variant.version != null && !update.variant.version.trim().isEmpty()) {
             return update.variant.version;
         }
         return update.manifest.version;
     }
 
     private static String firstNonBlank(String first, String second) {
-        if (first != null && !first.isBlank()) {
+        if (first != null && !first.trim().isEmpty()) {
             return first;
         }
-        return second == null || second.isBlank() ? null : second;
+        return second == null || second.trim().isEmpty() ? null : second;
     }
 
     private static Path temporaryFile(Path gameDir) throws IOException {
@@ -294,6 +294,6 @@ public final class UpdateEngine {
 
     private static String message(Exception exception) {
         String message = exception.getMessage();
-        return message == null || message.isBlank() ? exception.getClass().getSimpleName() : message;
+        return message == null || message.trim().isEmpty() ? exception.getClass().getSimpleName() : message;
     }
 }

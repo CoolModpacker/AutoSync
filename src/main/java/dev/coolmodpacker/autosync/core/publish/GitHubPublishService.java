@@ -1,17 +1,15 @@
 package dev.coolmodpacker.autosync.core.publish;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.coolmodpacker.autosync.core.GitHubUrls;
+import dev.coolmodpacker.autosync.core.Http;
 import dev.coolmodpacker.autosync.core.Json;
+import dev.coolmodpacker.autosync.core.Urls;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,16 +26,12 @@ public final class GitHubPublishService {
     public static final String OWNER = "CoolModpacker";
     public static final String REPO = "CommunityPacks";
     private static final String API = "https://api.github.com";
-    private static final HttpClient CLIENT = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(20))
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build();
 
     private GitHubPublishService() {
     }
 
     public static String login(String token) throws IOException, InterruptedException {
-        HttpResponse<String> response = request(token, "GET", "/user", null);
+        Http.Response response = request(token, "GET", "/user", null);
         check(response, "Не удалось проверить токен GitHub");
         return Json.object(response.body()).get("login").getAsString();
     }
@@ -74,16 +68,16 @@ public final class GitHubPublishService {
         if (progress != null) {
             progress.update("Создание форка CommunityPacks...", 0);
         }
-        HttpResponse<String> fork = request(token, "POST", "/repos/" + OWNER + "/" + REPO + "/forks", "{}");
-        if (fork.statusCode() != 202 && fork.statusCode() != 200) {
+        Http.Response fork = request(token, "POST", "/repos/" + OWNER + "/" + REPO + "/forks", "{}");
+        if (fork.status() != 202 && fork.status() != 200) {
             // A fork may already exist, which is fine.
-            if (fork.statusCode() != 422) {
+            if (fork.status() != 422) {
                 check(fork, "Не удалось создать форк");
             }
         }
         for (int attempt = 0; attempt < 20; attempt++) {
-            HttpResponse<String> check = request(token, "GET", "/repos/" + login + "/" + REPO, null);
-            if (check.statusCode() == 200) {
+            Http.Response check = request(token, "GET", "/repos/" + login + "/" + REPO, null);
+            if (check.status() == 200) {
                 return;
             }
             sleep(1500L);
@@ -93,7 +87,7 @@ public final class GitHubPublishService {
 
     private static String branchSha(String token, String owner, String repo, String branch)
         throws IOException, InterruptedException {
-        HttpResponse<String> response = request(token, "GET",
+        Http.Response response = request(token, "GET",
             "/repos/" + owner + "/" + repo + "/git/ref/heads/" + branch, null);
         check(response, "Не удалось прочитать ветку " + branch);
         return Json.object(response.body()).getAsJsonObject("object").get("sha").getAsString();
@@ -104,9 +98,9 @@ public final class GitHubPublishService {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("ref", "refs/heads/" + branch);
         body.put("sha", sha);
-        HttpResponse<String> response = request(token, "POST",
+        Http.Response response = request(token, "POST",
             "/repos/" + owner + "/" + REPO + "/git/refs", Json.write(body));
-        if (response.statusCode() != 201 && response.statusCode() != 422) {
+        if (response.status() != 201 && response.status() != 422) {
             check(response, "Не удалось создать ветку PR");
         }
         if (progress != null) {
@@ -119,9 +113,9 @@ public final class GitHubPublishService {
         throws IOException, InterruptedException {
         byte[] bytes = Files.readAllBytes(file);
         String existingSha = null;
-        HttpResponse<String> existing = request(token, "GET",
+        Http.Response existing = request(token, "GET",
             "/repos/" + owner + "/" + REPO + "/contents/" + encodePath(path) + "?ref=" + branch, null);
-        if (existing.statusCode() == 200) {
+        if (existing.status() == 200) {
             existingSha = Json.object(existing.body()).get("sha").getAsString();
         }
         Map<String, Object> body = new LinkedHashMap<>();
@@ -131,7 +125,7 @@ public final class GitHubPublishService {
         if (existingSha != null) {
             body.put("sha", existingSha);
         }
-        HttpResponse<String> response = request(token, "PUT",
+        Http.Response response = request(token, "PUT",
             "/repos/" + owner + "/" + REPO + "/contents/" + encodePath(path), Json.write(body));
         check(response, "Не удалось загрузить " + path);
         if (progress != null) {
@@ -148,16 +142,16 @@ public final class GitHubPublishService {
         body.put("head", OWNER.equalsIgnoreCase(headOwner) ? branch : headOwner + ":" + branch);
         body.put("base", "main");
         body.put("body", bodyText);
-        HttpResponse<String> response = request(token, "POST",
+        Http.Response response = request(token, "POST",
             "/repos/" + OWNER + "/" + REPO + "/pulls", Json.write(body));
-        if (response.statusCode() == 422) {
-            HttpResponse<String> existing = request(token, "GET",
+        if (response.status() == 422) {
+            Http.Response existing = request(token, "GET",
                 "/repos/" + OWNER + "/" + REPO + "/pulls?state=open&head="
                     + encodeQuery(headOwner + ":" + branch), null);
-            if (existing.statusCode() == 200) {
-                var array = Json.object("{\"items\":" + existing.body() + "}").getAsJsonArray("items");
+            if (existing.status() == 200) {
+                JsonArray array = Json.object("{\"items\":" + existing.body() + "}").getAsJsonArray("items");
                 if (array != null && !array.isEmpty()) {
-                    var pr = array.get(0).getAsJsonObject();
+                    JsonObject pr = array.get(0).getAsJsonObject();
                     Result result = new Result();
                     result.number = pr.get("number").getAsInt();
                     result.url = pr.get("html_url").getAsString();
@@ -168,7 +162,7 @@ public final class GitHubPublishService {
             throw new IOException("Не удалось открыть PR: " + response.body());
         }
         check(response, "Не удалось открыть PR");
-        var json = Json.object(response.body());
+        JsonObject json = Json.object(response.body());
         Result result = new Result();
         result.number = json.get("number").getAsInt();
         result.url = json.get("html_url").getAsString();
@@ -176,31 +170,26 @@ public final class GitHubPublishService {
         return result;
     }
 
-    private static HttpResponse<String> request(String token, String method, String path, String body)
+    private static Http.Response request(String token, String method, String path, String body)
         throws IOException, InterruptedException {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(
-                path.startsWith("http") ? path : API + path))
-            .timeout(Duration.ofSeconds(60))
-            .header("Accept", "application/vnd.github+json")
-            .header("Authorization", "Bearer " + token)
-            .header("User-Agent", "AutoSync/1.0")
-            .header("X-GitHub-Api-Version", "2022-11-28");
-        if (body == null) {
-            builder.method(method, HttpRequest.BodyPublishers.noBody());
-        } else {
-            builder.header("Content-Type", "application/json");
-            builder.method(method, HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", "application/vnd.github+json");
+        headers.put("Authorization", "Bearer " + token);
+        headers.put("X-GitHub-Api-Version", "2022-11-28");
+        if (body != null) {
+            headers.put("Content-Type", "application/json");
         }
-        return CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        String url = path.startsWith("http") ? path : API + path;
+        return Http.request(method, url, body, headers);
     }
 
-    private static void check(HttpResponse<String> response, String message) throws IOException {
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+    private static void check(Http.Response response, String message) throws IOException {
+        if (response.status() < 200 || response.status() >= 300) {
             String detail = response.body();
             if (detail != null && detail.length() > 300) {
                 detail = detail.substring(0, 300);
             }
-            throw new IOException(message + " (HTTP " + response.statusCode() + "): " + detail);
+            throw new IOException(message + " (HTTP " + response.status() + "): " + detail);
         }
     }
 
@@ -209,7 +198,7 @@ public final class GitHubPublishService {
     }
 
     private static String encodeQuery(String value) {
-        return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8);
+        return Urls.encode(value);
     }
 
     private static void sleep(long millis) throws InterruptedException {

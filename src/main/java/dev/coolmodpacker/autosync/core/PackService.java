@@ -45,7 +45,7 @@ public final class PackService {
             }
             pack.official = true;
             pack.community = false;
-            if (pack.author == null || pack.author.isBlank()) {
+            if (pack.author == null || pack.author.trim().isEmpty()) {
                 pack.author = "CoolModpacker";
             }
             if (seen.putIfAbsent(pack.id, Boolean.TRUE) == null) {
@@ -61,10 +61,10 @@ public final class PackService {
                 }
                 pack.official = false;
                 pack.community = true;
-                if (pack.repo == null || pack.repo.isBlank()) {
+                if (pack.repo == null || pack.repo.trim().isEmpty()) {
                     pack.repo = COMMUNITY_REPO;
                 }
-                if (pack.branch == null || pack.branch.isBlank()) {
+                if (pack.branch == null || pack.branch.trim().isEmpty()) {
                     pack.branch = COMMUNITY_BRANCH;
                 }
                 if (seen.putIfAbsent(pack.id, Boolean.TRUE) == null) {
@@ -106,7 +106,7 @@ public final class PackService {
     public static PackManifest fetchManifest(PackInfo info, PackVariant variant, String variantKey)
         throws IOException, InterruptedException {
         String path = variant == null ? null : variant.manifest;
-        if (path == null || path.isBlank()) {
+        if (path == null || path.trim().isEmpty()) {
             path = "manifests/" + variantKey + ".json";
         }
         String url = GitHubUrls.resolve(info.baseRoot(), path);
@@ -121,7 +121,7 @@ public final class PackService {
     }
 
     public static ModMeta fetchMeta(PackInfo info, String path) throws IOException, InterruptedException {
-        if (path == null || path.isBlank()) {
+        if (path == null || path.trim().isEmpty()) {
             return null;
         }
         String url = GitHubUrls.resolve(info.baseRoot(), path);
@@ -129,7 +129,7 @@ public final class PackService {
     }
 
     public static String fetchText(PackInfo info, String path) throws IOException, InterruptedException {
-        if (info == null || path == null || path.isBlank()) {
+        if (info == null || path == null || path.trim().isEmpty()) {
             return null;
         }
         return Http.getString(GitHubUrls.resolve(info.baseRoot(), path));
@@ -157,7 +157,7 @@ public final class PackService {
         try {
             String url = GitHubUrls.raw(SELF_REPO, SELF_BRANCH, SELF_PATH);
             LatestFile latest = Json.read(Json.object(Http.getString(url)), LatestFile.class);
-            if (latest.version == null || latest.version.isBlank()) {
+            if (latest.version == null || latest.version.trim().isEmpty()) {
                 throw new IOException("В latest.json не указана версия AutoSync");
             }
             if (!Version.isNewer(latest.version, result.currentModVersion)) {
@@ -175,7 +175,7 @@ public final class PackService {
                 result.errors.add("Нет файла AutoSync для " + key);
                 return;
             }
-            if (asset.url == null || asset.url.isBlank() || asset.sha512 == null || asset.sha512.isBlank()) {
+            if (asset.url == null || asset.url.trim().isEmpty() || asset.sha512 == null || asset.sha512.trim().isEmpty()) {
                 throw new IOException("В latest.json нет ссылки или SHA-512 для " + key);
             }
             result.selfUpdate = new SelfUpdate(latest.version, asset.url, asset.sha512, asset.size);
@@ -188,7 +188,7 @@ public final class PackService {
     }
 
     private static void checkPack(PlatformHelper platform, State state, CheckResult result) {
-        if (state.selectedPack == null || state.selectedPack.isBlank()) {
+        if (state.selectedPack == null || state.selectedPack.trim().isEmpty()) {
             result.packStatus = CheckResult.Status.NO_SELECTED_PACK;
             return;
         }
@@ -210,11 +210,11 @@ public final class PackService {
                 return;
             }
             String targetVersion = variant.version;
-            if (targetVersion == null || targetVersion.isBlank()) {
+            if (targetVersion == null || targetVersion.trim().isEmpty()) {
                 PackManifest manifest = fetchManifest(info, variant, key);
                 targetVersion = manifest.version;
             }
-            if (targetVersion == null || targetVersion.isBlank()) {
+            if (targetVersion == null || targetVersion.trim().isEmpty()) {
                 throw new IOException("В сборке не указана версия");
             }
             if (!Version.isNewer(targetVersion, state.installedPackVersion)) {
@@ -232,7 +232,7 @@ public final class PackService {
                 return;
             }
             PackManifest manifest = fetchManifest(info, variant, key);
-            if (manifest.version != null && !manifest.version.isBlank()
+            if (manifest.version != null && !manifest.version.trim().isEmpty()
                 && !targetVersion.equals(manifest.version)) {
                 throw new IOException("Версия манифеста не совпадает с pack.json");
             }
@@ -254,7 +254,7 @@ public final class PackService {
 
     private static String message(Exception exception) {
         String message = exception.getMessage();
-        return message == null || message.isBlank() ? exception.getClass().getSimpleName() : message;
+        return message == null || message.trim().isEmpty() ? exception.getClass().getSimpleName() : message;
     }
 
     private static final class LatestFile {

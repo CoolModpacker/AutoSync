@@ -4,18 +4,21 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 public final class PathGuard {
 
-    public static final List<String> DEFAULT_ROOTS = List.of("mods", "config");
+    public static final List<String> DEFAULT_ROOTS =
+        Collections.unmodifiableList(Arrays.asList("mods", "config"));
 
     private PathGuard() {
     }
 
     public static Path resolve(Path gameDir, String relative, List<String> allowedRoots) throws IOException {
-        if (relative == null || relative.isBlank()) {
+        if (relative == null || relative.trim().isEmpty()) {
             throw new IOException("Пустой путь в сборке");
         }
         String normalized = relative.replace('\\', '/');
@@ -37,7 +40,7 @@ public final class PathGuard {
 
     public static Path resolveDelete(Path gameDir, String targetRelative, String deleteEntry, List<String> allowedRoots)
         throws IOException {
-        if (deleteEntry == null || deleteEntry.isBlank()) {
+        if (deleteEntry == null || deleteEntry.trim().isEmpty()) {
             throw new IOException("Пустое имя файла в списке удаления");
         }
         String normalized = deleteEntry.replace('\\', '/');
@@ -78,7 +81,7 @@ public final class PathGuard {
         }
         List<String> result = new ArrayList<>();
         for (String root : roots) {
-            if (root == null || root.isBlank()) {
+            if (root == null || root.trim().isEmpty()) {
                 continue;
             }
             String cleaned = root.replace('\\', '/').replaceAll("^/+", "").replaceAll("/+$", "");
@@ -86,7 +89,7 @@ public final class PathGuard {
                 result.add(cleaned);
             }
         }
-        return result.isEmpty() ? DEFAULT_ROOTS : List.copyOf(result);
+        return result.isEmpty() ? DEFAULT_ROOTS : Collections.unmodifiableList(new ArrayList<>(result));
     }
 
     private static void ensureInside(Path root, Path target, String original) throws IOException {

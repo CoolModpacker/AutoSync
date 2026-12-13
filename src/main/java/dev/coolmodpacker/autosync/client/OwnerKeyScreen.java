@@ -1,5 +1,6 @@
 package dev.coolmodpacker.autosync.client;
 
+import dev.coolmodpacker.autosync.core.PackService;
 import dev.coolmodpacker.autosync.core.State;
 import dev.coolmodpacker.autosync.core.publish.OwnerKeyStore;
 import dev.coolmodpacker.autosync.core.publish.PackSigner;
@@ -60,7 +61,7 @@ public class OwnerKeyScreen extends BaseScreen {
         Path gameDir = PlatformHelper.getInstance().getGameDir();
         this.hasKey = OwnerKeyStore.hasOwnerKey(gameDir);
         try {
-            var key = OwnerKeyStore.readKeyJson(gameDir);
+            PackService.KeyFile key = OwnerKeyStore.readKeyJson(gameDir);
             if (key != null) {
                 this.keyId = key.keyId;
                 this.packId = key.packId;

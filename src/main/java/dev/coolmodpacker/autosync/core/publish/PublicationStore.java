@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import dev.coolmodpacker.autosync.core.Io;
+import java.nio.file.Paths;
 
 public final class PublicationStore {
 
@@ -31,7 +33,7 @@ public final class PublicationStore {
             return new ArrayList<>();
         }
         try {
-            Records records = Json.read(Json.object(Files.readString(path, StandardCharsets.UTF_8)),
+            Records records = Json.read(Json.object(Io.read(path)),
                 Records.class);
             return records.packs == null ? new ArrayList<>() : records.packs;
         } catch (Exception ignored) {
@@ -45,7 +47,7 @@ public final class PublicationStore {
         data.packs = records;
         Path path = path(gameDir);
         Files.createDirectories(path.getParent());
-        Files.writeString(path, Json.write(data) + "\n", StandardCharsets.UTF_8);
+        Io.write(path, Json.write(data) + "\n");
     }
 
     public static void add(Path gameDir, Record record) throws IOException {
@@ -75,18 +77,18 @@ public final class PublicationStore {
     }
 
     public static String loadToken(Path gameDir) {
-        Path path = Path.of(tokenPath(gameDir));
+        Path path = Paths.get(tokenPath(gameDir));
         try {
-            return Files.isRegularFile(path) ? Files.readString(path, StandardCharsets.UTF_8).trim() : null;
+            return Files.isRegularFile(path) ? Io.read(path).trim() : null;
         } catch (IOException exception) {
             return null;
         }
     }
 
     public static void saveToken(Path gameDir, String token) throws IOException {
-        Path path = Path.of(tokenPath(gameDir));
+        Path path = Paths.get(tokenPath(gameDir));
         Files.createDirectories(path.getParent());
-        Files.writeString(path, token == null ? "" : token.trim(), StandardCharsets.UTF_8);
+        Io.write(path, token == null ? "" : token.trim());
         try {
             Set<PosixFilePermission> permissions = EnumSet.of(
                 PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);

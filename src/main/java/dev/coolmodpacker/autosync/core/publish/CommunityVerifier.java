@@ -7,6 +7,7 @@ import dev.coolmodpacker.autosync.core.PackDefinition;
 import dev.coolmodpacker.autosync.core.PackInfo;
 import dev.coolmodpacker.autosync.core.PackManifest;
 import dev.coolmodpacker.autosync.core.PackService;
+import dev.coolmodpacker.autosync.core.PackVariant;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -97,8 +98,8 @@ public final class CommunityVerifier {
 
     private static String manifestPath(PackDefinition definition, String variantKey) {
         if (definition != null) {
-            var variant = definition.variant(variantKey);
-            if (variant != null && variant.manifest != null && !variant.manifest.isBlank()) {
+            PackVariant variant = definition.variant(variantKey);
+            if (variant != null && variant.manifest != null && !variant.manifest.trim().isEmpty()) {
                 return variant.manifest;
             }
         }

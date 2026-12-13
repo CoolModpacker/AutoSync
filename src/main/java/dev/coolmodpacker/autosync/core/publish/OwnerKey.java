@@ -32,6 +32,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * Per-pack RSA-3072 owner key. The private key never leaves the pack folder in
@@ -63,7 +64,7 @@ public final class OwnerKey {
     }
 
     public static OwnerKey generate(String packId) throws GeneralSecurityException {
-        if (packId == null || packId.isBlank()) {
+        if (packId == null || packId.trim().isEmpty()) {
             throw new GeneralSecurityException("Не указан идентификатор сборки");
         }
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
@@ -74,7 +75,7 @@ public final class OwnerKey {
     }
 
     public static OwnerKey load(Path path, char[] password) throws IOException, GeneralSecurityException {
-        String text = Files.readString(path, StandardCharsets.UTF_8);
+        String text = Io.read(path);
         Map<String, String> fields = parseContainer(text);
         if (!MAGIC.equals(fields.get("format"))) {
             throw new GeneralSecurityException("Неизвестный формат ключа");
@@ -144,8 +145,7 @@ public final class OwnerKey {
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        Files.writeString(path, out.toString(), StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        Io.write(path, out.toString(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         restrict(path);
     }
 
@@ -221,7 +221,7 @@ public final class OwnerKey {
     }
 
     private static Map<String, String> parseContainer(String text) throws GeneralSecurityException {
-        if (text == null || text.isBlank()) {
+        if (text == null || text.trim().isEmpty()) {
             throw new GeneralSecurityException("Файл ключа пуст");
         }
         Map<String, String> fields = new LinkedHashMap<>();
@@ -250,7 +250,7 @@ public final class OwnerKey {
 
     private static String required(Map<String, String> fields, String key) throws GeneralSecurityException {
         String value = fields.get(key);
-        if (value == null || value.isBlank()) {
+        if (value == null || value.trim().isEmpty()) {
             throw new GeneralSecurityException("В ключе нет поля " + key);
         }
         return value;

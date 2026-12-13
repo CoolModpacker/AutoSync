@@ -42,11 +42,25 @@ public final class ModListExporter {
                 .append(size).append('\t')
                 .append(hash).append('\n');
         }
-        Files.writeString(target, text.toString(), StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        Io.write(target, text.toString(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         return new Export(target, files.size());
     }
 
-    public record Export(Path file, int count) {
+    public static final class Export {
+        private final Path file;
+        private final int count;
+
+        public Export(Path file, int count) {
+            this.file = file;
+            this.count = count;
+        }
+
+        public Path file() {
+            return this.file;
+        }
+
+        public int count() {
+            return this.count;
+        }
     }
 }

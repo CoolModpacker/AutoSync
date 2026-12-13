@@ -69,7 +69,7 @@ public final class UpdatePlan {
         if (file.content != null) {
             return Hashes.sha512(contentBytes(file));
         }
-        if (file.sha512 == null || file.sha512.isBlank()) {
+        if (file.sha512 == null || file.sha512.trim().isEmpty()) {
             throw new IOException("Для файла не указан SHA-512: " + file.path);
         }
         return file.sha512.trim();

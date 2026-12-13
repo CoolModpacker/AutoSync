@@ -1,7 +1,5 @@
 package dev.coolmodpacker.autosync.core;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 public final class GitHubUrls {
 
@@ -17,7 +15,7 @@ public final class GitHubUrls {
     }
 
     public static String resolve(String baseRoot, String value) {
-        if (value == null || value.isBlank()) {
+        if (value == null || value.trim().isEmpty()) {
             return null;
         }
         String trimmed = value.trim();
@@ -42,14 +40,14 @@ public final class GitHubUrls {
             if (i > 0) {
                 result.append('/');
             }
-            result.append(URLEncoder.encode(parts[i], StandardCharsets.UTF_8).replace("+", "%20"));
+            result.append(Urls.encode(parts[i]).replace("+", "%20"));
         }
         return result.toString();
     }
 
     private static final class Branch {
         private static String of(String branch) {
-            return branch == null || branch.isBlank() ? "main" : branch;
+            return branch == null || branch.trim().isEmpty() ? "main" : branch;
         }
     }
 }

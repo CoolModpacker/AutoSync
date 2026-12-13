@@ -93,13 +93,13 @@ public class AnalysisReportScreen extends BaseScreen {
     private List<String> lines() {
         List<String> lines = new ArrayList<>();
         switch (this.tab) {
-            case "Моды" -> {
+            case "Моды":
                 for (AnalysisResult.ModInfo mod : this.result.mods) {
                     lines.add((mod.name == null ? mod.file : mod.name) + " [" + mod.modId + "] "
                         + (mod.version == null ? "" : mod.version) + " — " + mod.side);
                 }
-            }
-            case "Обновления" -> {
+                break;
+            case "Обновления":
                 for (AnalysisResult.UpdateInfo update : this.result.updates) {
                     if (update.error != null) {
                         lines.add(update.modId + ": " + update.error);
@@ -108,13 +108,13 @@ public class AnalysisReportScreen extends BaseScreen {
                             + update.latestVersion + " (" + update.fileName + ")");
                     }
                 }
-            }
-            default -> {
+                break;
+            default:
                 for (AnalysisResult.Issue issue : this.result.issues) {
                     lines.add("[" + issue.severity + "] " + issue.message
                         + (issue.file == null ? "" : " — " + issue.file));
                 }
-            }
+                break;
         }
         return lines;
     }

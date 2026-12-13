@@ -19,6 +19,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import dev.coolmodpacker.autosync.core.Io;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.stream.Collectors;
 
 /**
  * Builds the files that go into a CommunityPacks pull request.
@@ -53,7 +57,7 @@ public final class PublishService {
         OwnerKeyStore.writeKeyJson(packDir, ownerKey, form.contact);
         OwnerKeyStore.writeEscrow(packDir, ownerKey);
 
-        HistoryService.HistoryEntry history = HistoryService.build(form.version, List.of(),
+        HistoryService.HistoryEntry history = HistoryService.build(form.version, Collections.emptyList(),
             HistoryService.modsFromInstalled(state), new LinkedHashMap<>(),
             HistoryService.configHashes(packDir));
         HistoryService.write(packDir, history);
@@ -93,7 +97,7 @@ public final class PublishService {
 
         List<HistoryService.HistoryEntry> history = HistoryService.list(packDir);
         List<HistoryService.ModEntry> previousMods = history.isEmpty()
-            ? List.of()
+            ? Collections.emptyList()
             : history.get(0).mods;
         Map<String, String> previousConfigs = new LinkedHashMap<>();
         if (!history.isEmpty()) {
@@ -119,13 +123,13 @@ public final class PublishService {
         publication.packId = packId;
         publication.version = version;
         Path root = packDir.toAbsolutePath().normalize();
-        List<String> roots = new ArrayList<>(List.of("pack.json", "key.json", "proof.json", "manifests", "meta",
+        List<String> roots = new ArrayList<>(Arrays.asList("pack.json", "key.json", "proof.json", "manifests", "meta",
             "config", "history", "icon.png", "banner.png", "screenshots"));
         Path proofPath = root.resolve(OwnerKeyStore.PROOF_FILE);
         if (Files.isRegularFile(proofPath)) {
             try {
                 PackService.ProofFile proof = Json.read(Json.object(
-                    Files.readString(proofPath, StandardCharsets.UTF_8)), PackService.ProofFile.class);
+                    Io.read(proofPath)), PackService.ProofFile.class);
                 if (proof.files != null) {
                     roots.addAll(proof.files.keySet());
                 }
@@ -140,7 +144,7 @@ public final class PublishService {
             }
             if (Files.isDirectory(path)) {
                 try (Stream<Path> stream = Files.walk(path)) {
-                    List<Path> files = stream.filter(Files::isRegularFile).sorted().toList();
+                    List<Path> files = stream.filter(Files::isRegularFile).sorted().collect(Collectors.toList());
                     for (Path file : files) {
                         add(publication, root, file);
                     }
@@ -169,7 +173,7 @@ public final class PublishService {
     private static PackDefinition readOrCreateDefinition(Path packDir, PublishForm form,
                                                          PlatformHelper platform) throws IOException {
         PackDefinition definition = readDefinition(packDir);
-        if (definition.id == null || definition.id.isBlank()) {
+        if (definition.id == null || definition.id.trim().isEmpty()) {
             definition.id = form.id;
         }
         if (definition.variants == null || definition.variants.isEmpty()) {
@@ -195,7 +199,7 @@ public final class PublishService {
             definition.schema = 1;
             return definition;
         }
-        PackDefinition definition = Json.read(Json.object(Files.readString(path, StandardCharsets.UTF_8)),
+        PackDefinition definition = Json.read(Json.object(Io.read(path)),
             PackDefinition.class);
         definition.normalize();
         return definition;
@@ -215,7 +219,7 @@ public final class PublishService {
             definition.variants.put(variantKey, variant);
         }
         variant.version = version;
-        if (variant.manifest == null || variant.manifest.isBlank()) {
+        if (variant.manifest == null || variant.manifest.trim().isEmpty()) {
             variant.manifest = manifestPath;
         }
         if (!definition.minecraft.contains(platform.getMinecraftVersion())) {
@@ -234,10 +238,10 @@ public final class PublishService {
         definition.author = form.author;
         definition.contact = form.contact;
         definition.license = form.license == null ? "" : form.license;
-        if (form.icon != null && !form.icon.isBlank()) {
+        if (form.icon != null && !form.icon.trim().isEmpty()) {
             definition.icon = form.icon;
         }
-        if (form.banner != null && !form.banner.isBlank()) {
+        if (form.banner != null && !form.banner.trim().isEmpty()) {
             definition.banner = form.banner;
         }
         if (form.screenshots != null && !form.screenshots.isEmpty()) {
@@ -255,8 +259,7 @@ public final class PublishService {
     }
 
     private static void writeDefinition(Path packDir, PackDefinition definition) throws IOException {
-        Files.writeString(packDir.resolve("pack.json"), Json.write(definition) + "\n",
-            StandardCharsets.UTF_8);
+        Io.write(packDir.resolve("pack.json"), Json.write(definition) + "\n");
     }
 
     private static final long ICON_LIMIT = 1L * 1024 * 1024;
@@ -288,7 +291,7 @@ public final class PublishService {
 
     private static long checkImage(Path packDir, String value, String label, long limit,
                                    List<String> errors) {
-        if (value == null || value.isBlank()) {
+        if (value == null || value.trim().isEmpty()) {
             return 0L;
         }
         String path = value.trim();
@@ -327,9 +330,17 @@ public final class PublishService {
 
     private static boolean hasPngSignature(Path file) throws IOException {
         byte[] signature = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
-        try (var input = Files.newInputStream(file)) {
-            byte[] head = input.readNBytes(signature.length);
-            return java.util.Arrays.equals(head, signature);
+        try (java.io.InputStream input = Files.newInputStream(file)) {
+            byte[] head = new byte[signature.length];
+            int total = 0;
+            while (total < head.length) {
+                int read = input.read(head, total, head.length - total);
+                if (read < 0) {
+                    break;
+                }
+                total += read;
+            }
+            return total == head.length && java.util.Arrays.equals(head, signature);
         }
     }
 

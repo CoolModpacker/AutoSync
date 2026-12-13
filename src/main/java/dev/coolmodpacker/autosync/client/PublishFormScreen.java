@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import dev.coolmodpacker.autosync.core.Io;
 
 /**
  * Metadata form for the first publication and for updates. Only the fields
@@ -79,7 +80,7 @@ public class PublishFormScreen extends BaseScreen {
             this.id.setEditable(false);
             this.contact.setEditable(false);
         }
-        if (this.update && (this.definition.id == null || this.definition.id.isBlank())) {
+        if (this.update && (this.definition.id == null || this.definition.id.trim().isEmpty())) {
             this.errors.add("В локальной папке нет pack.json с ID сборки. Обновление невозможно.");
         }
 
@@ -109,7 +110,7 @@ public class PublishFormScreen extends BaseScreen {
         try {
             Path path = PlatformHelper.getInstance().getGameDir().resolve("pack.json");
             if (Files.isRegularFile(path)) {
-                result = Json.read(Json.object(Files.readString(path, StandardCharsets.UTF_8)),
+                result = Json.read(Json.object(Io.read(path)),
                     PackDefinition.class);
                 result.normalize();
             }

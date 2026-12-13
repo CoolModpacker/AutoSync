@@ -195,7 +195,7 @@ public class PackCatalogScreen extends BaseScreen {
         if (pack.minecraft != null && !pack.minecraft.isEmpty()) {
             builder.append(" • MC ").append(String.join(", ", pack.minecraft));
         }
-        if (pack.updatedAt != null && !pack.updatedAt.isBlank()) {
+        if (pack.updatedAt != null && !pack.updatedAt.trim().isEmpty()) {
             builder.append(" • ").append(pack.updatedAt.length() >= 10
                 ? pack.updatedAt.substring(0, 10) : pack.updatedAt);
         }
@@ -228,13 +228,24 @@ public class PackCatalogScreen extends BaseScreen {
             }
             result.add(pack);
         }
-        Comparator<PackInfo> comparator = switch (this.sortMode) {
-            case "название" -> Comparator.comparing(PackInfo::displayName, String.CASE_INSENSITIVE_ORDER);
-            case "автор" -> Comparator.comparing(PackInfo::authorName, String.CASE_INSENSITIVE_ORDER);
-            case "версия" -> (first, second) -> compareVersion(second.version, first.version);
-            case "игра" -> (first, second) -> compareVersion(last(second.minecraft), last(first.minecraft));
-            default -> (first, second) -> compareVersion(second.updatedAt, first.updatedAt);
-        };
+        Comparator<PackInfo> comparator;
+        switch (this.sortMode) {
+            case "название":
+                comparator = Comparator.comparing(PackInfo::displayName, String.CASE_INSENSITIVE_ORDER);
+                break;
+            case "автор":
+                comparator = Comparator.comparing(PackInfo::authorName, String.CASE_INSENSITIVE_ORDER);
+                break;
+            case "версия":
+                comparator = (first, second) -> compareVersion(second.version, first.version);
+                break;
+            case "игра":
+                comparator = (first, second) -> compareVersion(last(second.minecraft), last(first.minecraft));
+                break;
+            default:
+                comparator = (first, second) -> compareVersion(second.updatedAt, first.updatedAt);
+                break;
+        }
         result.sort(comparator);
         return result;
     }
@@ -397,13 +408,18 @@ public class PackCatalogScreen extends BaseScreen {
     }
 
     private static String nextSort(String current) {
-        return switch (current) {
-            case "обновление" -> "версия";
-            case "версия" -> "название";
-            case "название" -> "автор";
-            case "автор" -> "игра";
-            default -> "обновление";
-        };
+        switch (current) {
+            case "обновление":
+                return "версия";
+            case "версия":
+                return "название";
+            case "название":
+                return "автор";
+            case "автор":
+                return "игра";
+            default:
+                return "обновление";
+        }
     }
 
     @Override

@@ -19,7 +19,7 @@ public final class AutoSyncClient {
 
     public static void open(Screen parent) {
         State state = loadState();
-        if (state.selectedPack == null || state.selectedPack.isBlank()) {
+        if (state.selectedPack == null || state.selectedPack.trim().isEmpty()) {
             ScreenUtil.setScreen(new PackSelectScreen(parent, state));
         } else {
             ScreenUtil.setScreen(new AutoSyncScreen(parent, state));
@@ -35,7 +35,7 @@ public final class AutoSyncClient {
             return;
         }
         State state = loadState();
-        if (state.selectedPack != null && !state.selectedPack.isBlank()) {
+        if (state.selectedPack != null && !state.selectedPack.trim().isEmpty()) {
             return;
         }
         firstRunPrompted = true;
