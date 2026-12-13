@@ -108,6 +108,7 @@ jobs:
           path: |
             ${{ matrix.path }}/*.jar
             !${{ matrix.path }}/*sources.jar
+            !${{ matrix.path }}/*-dev.jar
           if-no-files-found: error
 
   release:
