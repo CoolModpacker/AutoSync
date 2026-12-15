@@ -133,15 +133,52 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Create release
+      - name: Select release jars
+        shell: bash
+        run: |
+          keep=(
+            fabric-1.20.1 fabric-1.21.1 fabric-1.21.11
+            fabric-26.1 fabric-26.2 fabric-26.3 fabric-26.4
+            neoforge-1.21.1 neoforge-1.21.11
+            neoforge-26.1 neoforge-26.2 neoforge-26.3 neoforge-26.4
+            forge-1.20.1
+          )
+          for path in dist/*.jar; do
+            name="$(basename "$path")"
+            keep_it=0
+            for key in "${keep[@]}"; do
+              case "$name" in
+                "autosync-${key}-"*.jar) keep_it=1; break ;;
+              esac
+            done
+            if [ "$keep_it" -eq 0 ]; then
+              rm -f "$path"
+            fi
+          done
+          count=$(find dist -maxdepth 1 -name '*.jar' | wc -l)
+          echo "Release jars: ${count}"
+          find dist -maxdepth 1 -name '*.jar' -printf '%f\n' | sort
+          if [ "${count}" -ne 14 ]; then
+            echo "Expected 14 release jars, got ${count}" >&2
+            exit 1
+          fi
+
+      - name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          gh release create "${GITHUB_REF_NAME}" dist/*.jar \
-            --title "AutoSync ${version}" \
-            --notes "AutoSync ${version}"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            notes="$(mktemp)"
+            gh release view "${GITHUB_REF_NAME}" --json body --jq '.body' > "${notes}"
+            gh release upload "${GITHUB_REF_NAME}" dist/*.jar --clobber
+            gh release edit "${GITHUB_REF_NAME}" --title "AutoSync ${version}" --notes-file "${notes}"
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/*.jar \
+              --title "AutoSync ${version}" \
+              --notes "AutoSync ${version}"
+          fi
 
       - name: Update latest.json
         shell: bash
@@ -187,5 +224,9 @@ jobs:
           git config user.name CoolModpacker
           git config user.email 368002812+CoolModpacker@users.noreply.github.com
           git add latest.json
+          if git diff --cached --quiet; then
+            echo "latest.json is already up to date"
+            exit 0
+          fi
           git commit -m "Update latest.json for ${VERSION#v} [skip ci]"
           git push
