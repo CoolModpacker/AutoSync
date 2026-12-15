@@ -19,6 +19,24 @@ import java.util.Set;
 
 public class PackCatalogScreen extends BaseScreen {
 
+    private static final int LIST_TOP = 86;
+    private static final int PACK_HEIGHT = 52;
+    private static final int HEADER_HEIGHT = 18;
+
+    private static final class CatalogRow {
+        final String author;
+        final PackInfo pack;
+
+        CatalogRow(String author, PackInfo pack) {
+            this.author = author;
+            this.pack = pack;
+        }
+
+        boolean isHeader() {
+            return this.pack == null;
+        }
+    }
+
     private final Screen parent;
     private final State state;
     private final List<PackInfo> all = new ArrayList<>();
@@ -95,20 +113,21 @@ public class PackCatalogScreen extends BaseScreen {
         if (this.loading) {
             return;
         }
-        List<PackInfo> visible = visiblePacks();
-        int pageSize = pageSize();
-        int from = this.page * pageSize;
-        int to = Math.min(visible.size(), from + pageSize);
+        List<CatalogRow> rows = currentPages().get(this.page);
         int cardWidth = Math.min(430, this.width - 48);
         int x = this.width / 2 - cardWidth / 2;
-        for (int i = from; i < to; i++) {
-            PackInfo pack = visible.get(i);
-            int row = i - from;
-            int y = 86 + row * 52;
+        int y = LIST_TOP;
+        for (CatalogRow row : rows) {
+            if (row.isHeader()) {
+                y += HEADER_HEIGHT;
+                continue;
+            }
+            PackInfo pack = row.pack;
             String label = UiText.shortText(pack.displayName()
                 + (pack.version == null ? "" : "  " + pack.version), 48);
             addRenderableWidget(Buttons.builder(UiText.literal(label), button -> open(pack))
                 .bounds(x + 22, y, cardWidth - 22, 20).build());
+            y += PACK_HEIGHT;
         }
     }
 
@@ -121,8 +140,7 @@ public class PackCatalogScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
-        List<PackInfo> visible = visiblePacks();
-        int pages = pageCount(visible.size());
+        int pages = currentPages().size();
         Button previous = Buttons.builder(UiText.literal("Раньше"), button -> {
             if (this.page > 0) {
                 this.page--;
@@ -132,7 +150,7 @@ public class PackCatalogScreen extends BaseScreen {
         previous.active = this.page > 0;
         addRenderableWidget(previous);
         Button next = Buttons.builder(UiText.literal("Ещё"), button -> {
-            if (this.page + 1 < pageCount(visible.size())) {
+            if (this.page + 1 < pages().size()) {
                 this.page++;
                 this.rebuild();
             }
@@ -149,6 +167,7 @@ public class PackCatalogScreen extends BaseScreen {
     protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.centeredText(this.font, "Каталог сборок", this.width / 2, 14, 0xFFFFFF);
         List<PackInfo> visible = visiblePacks();
+        List<List<CatalogRow>> pages = currentPages();
         if (this.status != null) {
             graphics.centeredText(this.font, UiText.shortText(this.status, 68),
                 this.width / 2, 72, 0xFFFF55);
@@ -156,15 +175,17 @@ public class PackCatalogScreen extends BaseScreen {
             graphics.centeredText(this.font, "Нет сборок по выбранным фильтрам",
                 this.width / 2, 72, 0xAAAAAA);
         }
-        int pageSize = pageSize();
-        int from = this.page * pageSize;
-        int to = Math.min(visible.size(), from + pageSize);
         int cardWidth = Math.min(430, this.width - 48);
         int x = this.width / 2 - cardWidth / 2;
-        for (int i = from; i < to; i++) {
-            PackInfo pack = visible.get(i);
-            int row = i - from;
-            int y = 86 + row * 52;
+        int y = LIST_TOP;
+        for (CatalogRow row : pages.get(this.page)) {
+            if (row.isHeader()) {
+                String heading = "От автора: " + row.author;
+                graphics.text(this.font, UiText.shortText(heading, 48), x, y, 0xFFFFD27F, false);
+                y += HEADER_HEIGHT;
+                continue;
+            }
+            PackInfo pack = row.pack;
             Object icon = PackIcons.get(pack.iconUrl());
             if (icon != null) {
                 graphics.image(icon, x, y + 2, 16, 16);
@@ -178,10 +199,10 @@ public class PackCatalogScreen extends BaseScreen {
             graphics.text(this.font, UiText.shortText(meta, 62), x + 22, y + 21, 0xFF9AA4B2, false);
             String description = pack.description == null ? "" : pack.description;
             graphics.text(this.font, UiText.shortText(description, 66), x + 22, y + 32, 0xFF777777, false);
+            y += PACK_HEIGHT;
         }
-        int pages = pageCount(visible.size());
-        if (pages > 1) {
-            graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages,
+        if (pages.size() > 1) {
+            graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages.size(),
                 this.width / 2, this.height - 42, 0xFFAAAAAA);
         }
     }
@@ -234,7 +255,8 @@ public class PackCatalogScreen extends BaseScreen {
                 comparator = Comparator.comparing(PackInfo::displayName, String.CASE_INSENSITIVE_ORDER);
                 break;
             case "автор":
-                comparator = Comparator.comparing(PackInfo::authorName, String.CASE_INSENSITIVE_ORDER);
+                comparator = Comparator.comparing(PackInfo::authorName, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(PackInfo::displayName, String.CASE_INSENSITIVE_ORDER);
                 break;
             case "версия":
                 comparator = (first, second) -> compareVersion(second.version, first.version);
@@ -273,13 +295,62 @@ public class PackCatalogScreen extends BaseScreen {
         return result;
     }
 
-    private int pageSize() {
-        return Math.max(2, Math.min(8, (this.height - 130) / 52));
+    private List<List<CatalogRow>> currentPages() {
+        List<List<CatalogRow>> pages = pages();
+        if (this.page >= pages.size()) {
+            this.page = pages.size() - 1;
+        }
+        if (this.page < 0) {
+            this.page = 0;
+        }
+        return pages;
     }
 
-    private int pageCount(int size) {
-        int pageSize = pageSize();
-        return Math.max(1, (size + pageSize - 1) / pageSize);
+    private List<List<CatalogRow>> pages() {
+        List<CatalogRow> rows = catalogRows(visiblePacks());
+        List<List<CatalogRow>> pages = new ArrayList<>();
+        int available = Math.max(HEADER_HEIGHT + PACK_HEIGHT, this.height - LIST_TOP - 46);
+        List<CatalogRow> current = new ArrayList<>();
+        int used = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            CatalogRow row = rows.get(i);
+            int rowHeight = row.isHeader() ? HEADER_HEIGHT : PACK_HEIGHT;
+            int needed = rowHeight;
+            if (row.isHeader() && i + 1 < rows.size() && !rows.get(i + 1).isHeader()) {
+                needed += PACK_HEIGHT;
+            }
+            if (!current.isEmpty() && used + needed > available) {
+                pages.add(current);
+                current = new ArrayList<>();
+                used = 0;
+            }
+            current.add(row);
+            used += rowHeight;
+        }
+        if (!current.isEmpty()) {
+            pages.add(current);
+        }
+        if (pages.isEmpty()) {
+            pages.add(new ArrayList<CatalogRow>());
+        }
+        return pages;
+    }
+
+    private List<CatalogRow> catalogRows(List<PackInfo> visible) {
+        List<CatalogRow> rows = new ArrayList<>();
+        boolean grouped = "автор".equals(this.sortMode) || this.authorFilter != null;
+        String lastAuthor = null;
+        for (PackInfo pack : visible) {
+            if (grouped) {
+                String author = pack.authorName();
+                if (lastAuthor == null || !lastAuthor.equalsIgnoreCase(author)) {
+                    rows.add(new CatalogRow(author, null));
+                    lastAuthor = author;
+                }
+            }
+            rows.add(new CatalogRow(null, pack));
+        }
+        return rows;
     }
 
     private void loadAsync() {
