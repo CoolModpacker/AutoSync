@@ -110,7 +110,7 @@ public final class ModTrashService {
         }
         try (Stream<Path> stream = Files.walk(removedRoot, 3)) {
             stream.filter(Files::isRegularFile)
-                .filter(path -> ModFileService.isJarName(path.getFileName().toString()))
+                .filter(path -> ModFileService.isManagedName(path.getFileName().toString()))
                 .filter(path -> path.getParent() != null
                     && "mods".equals(path.getParent().getFileName().toString()))
                 .forEach(path -> {

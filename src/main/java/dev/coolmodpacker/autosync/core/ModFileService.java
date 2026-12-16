@@ -110,4 +110,18 @@ public final class ModFileService {
         String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
         return lower.endsWith(".jar") || lower.endsWith(".jar.disabled");
     }
+
+    public static boolean isOldName(String name) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        if (lower.indexOf(".jar") < 0) {
+            return false;
+        }
+        return lower.endsWith(".old")
+            || lower.endsWith(".old.jar")
+            || lower.matches(".*\\.old[0-9]+(\\.jar)?");
+    }
+
+    public static boolean isManagedName(String name) {
+        return isJarName(name) || isOldName(name);
+    }
 }

@@ -81,8 +81,8 @@ public class AnalysisScreen extends BaseScreen {
             ScreenUtil.setScreen(new ClassSearchScreen(this, this.result)))
             .bounds(thirdLeft + (thirdWidth + gap) * 2, y + 48, thirdWidth, 20).build());
 
-        int fourthWidth = Math.min(150, (this.width - 30 - gap) / 2);
-        int fourthLeft = this.width / 2 - (fourthWidth * 2 + gap) / 2;
+        int fourthWidth = Math.min(130, (this.width - 30 - gap * 2) / 3);
+        int fourthLeft = this.width / 2 - (fourthWidth * 3 + gap * 2) / 2;
         Button risk = Buttons.builder(UiText.literal("Риск-скан"), button -> riskScan())
             .tooltip(UiText.literal("Проверить jar на опасные файлы и вызовы"))
             .bounds(fourthLeft, y + 72, fourthWidth, 20).build();
@@ -94,6 +94,12 @@ public class AnalysisScreen extends BaseScreen {
             .bounds(fourthLeft + fourthWidth + gap, y + 72, fourthWidth, 20).build();
         crash.active = !this.busy;
         addRenderableWidget(crash);
+        Button history = Buttons.builder(UiText.literal("История"), button ->
+            ScreenUtil.setScreen(new AnalysisHistoryScreen(this, this.state, true)))
+            .tooltip(UiText.literal("Снимки анализа только для чтения"))
+            .bounds(fourthLeft + (fourthWidth + gap) * 2, y + 72, fourthWidth, 20).build();
+        history.active = !this.busy;
+        addRenderableWidget(history);
 
         addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))

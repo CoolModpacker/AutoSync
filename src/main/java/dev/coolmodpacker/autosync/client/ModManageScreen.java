@@ -69,8 +69,9 @@ public class ModManageScreen extends BaseScreen {
 
         int gap = 4;
         int bottom = this.height - 28;
-        int buttonWidth = Math.min(120, (this.width - 30 - gap * 3) / 4);
-        int left = this.width / 2 - (buttonWidth * 4 + gap * 3) / 2;
+        int row2 = bottom - 24;
+        int buttonWidth = Math.min(140, (this.width - 30 - gap * 2) / 3);
+        int left = this.width / 2 - (buttonWidth * 3 + gap * 2) / 2;
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, bottom, buttonWidth, 20).build());
@@ -80,14 +81,23 @@ public class ModManageScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal("Корзина"), button ->
             ScreenUtil.setScreen(new ModTrashScreen(this, this.state)))
             .bounds(left + (buttonWidth + gap) * 2, bottom, buttonWidth, 20).build());
+
+        addRenderableWidget(Buttons.builder(UiText.literal("Очистка .old"), button ->
+            ScreenUtil.setScreen(new ModCleanupScreen(this, this.state)))
+            .tooltip(UiText.literal("Удалить старые файлы .old"))
+            .bounds(left, row2, buttonWidth, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("История"), button ->
+            ScreenUtil.setScreen(new AnalysisHistoryScreen(this, this.state, false)))
+            .tooltip(UiText.literal("Снимки анализа и сравнение"))
+            .bounds(left + buttonWidth + gap, row2, buttonWidth, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Обновить"), button -> {
             this.status = null;
             this.rebuild();
-        }).bounds(left + (buttonWidth + gap) * 3, bottom, buttonWidth, 20).build());
+        }).bounds(left + (buttonWidth + gap) * 2, row2, buttonWidth, 20).build());
 
-        int navWidth = Math.min(120, (this.width - 30 - gap * 3) / 4);
-        int navLeft = this.width / 2 - (navWidth * 4 + gap * 3) / 2;
-        int navY = bottom - 24;
+        int navWidth = Math.min(140, (this.width - 30 - gap * 2) / 3);
+        int navLeft = this.width / 2 - (navWidth * 3 + gap * 2) / 2;
+        int navY = row2 - 24;
         Button previous = Buttons.builder(UiText.literal("◀"), button -> {
             if (this.page > 0) {
                 this.page--;
@@ -98,13 +108,13 @@ public class ModManageScreen extends BaseScreen {
         addRenderableWidget(previous);
         addRenderableWidget(Buttons.builder(UiText.literal("Стр. " + (this.page + 1) + " из " + pages),
             button -> { })
-            .bounds(navLeft + navWidth + gap, navY, navWidth * 2 + gap, 20).build());
+            .bounds(navLeft + navWidth + gap, navY, navWidth, 20).build());
         Button next = Buttons.builder(UiText.literal("▶"), button -> {
             if (this.page + 1 < pageCount()) {
                 this.page++;
                 this.rebuild();
             }
-        }).bounds(navLeft + (navWidth + gap) * 3, navY, navWidth, 20).build();
+        }).bounds(navLeft + (navWidth + gap) * 2, navY, navWidth, 20).build();
         next.active = this.page + 1 < pages;
         addRenderableWidget(next);
     }
@@ -131,7 +141,7 @@ public class ModManageScreen extends BaseScreen {
     }
 
     private int pageSize() {
-        return Math.max(1, (this.height - 140) / 22);
+        return Math.max(1, (this.height - 170) / 22);
     }
 
     private int pageCount() {
@@ -156,7 +166,7 @@ public class ModManageScreen extends BaseScreen {
         if (this.status != null) {
             int color = this.status.startsWith("Ошибка") ? 0xFF5555 : 0x55FF55;
             graphics.centeredText(this.font, UiText.shortText(this.status, maxChars),
-                this.width / 2, this.height - 66, color);
+                this.width / 2, this.height - 94, color);
         }
     }
 
