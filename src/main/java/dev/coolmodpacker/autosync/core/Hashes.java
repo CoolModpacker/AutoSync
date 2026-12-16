@@ -14,8 +14,22 @@ public final class Hashes {
     private Hashes() {
     }
 
+    public static String sha1(Path file) throws IOException {
+        return digest(file, "SHA-1");
+    }
+
     public static String sha512(Path file) throws IOException {
-        MessageDigest digest = newDigest();
+        return digest(file, "SHA-512");
+    }
+
+    public static String sha512(byte[] data) {
+        MessageDigest digest = newDigest("SHA-512");
+        digest.update(data);
+        return hex(digest.digest());
+    }
+
+    private static String digest(Path file, String algorithm) throws IOException {
+        MessageDigest digest = newDigest(algorithm);
         try (InputStream input = Files.newInputStream(file)) {
             byte[] buffer = new byte[64 * 1024];
             int read;
@@ -26,21 +40,15 @@ public final class Hashes {
         return hex(digest.digest());
     }
 
-    public static String sha512(byte[] data) {
-        MessageDigest digest = newDigest();
-        digest.update(data);
-        return hex(digest.digest());
-    }
-
     public static boolean matches(String expected, String actual) {
         return expected != null && actual != null && expected.equalsIgnoreCase(actual);
     }
 
-    private static MessageDigest newDigest() {
+    private static MessageDigest newDigest(String algorithm) {
         try {
-            return MessageDigest.getInstance("SHA-512");
+            return MessageDigest.getInstance(algorithm);
         } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-512 is not available", exception);
+            throw new IllegalStateException(algorithm + " is not available", exception);
         }
     }
 

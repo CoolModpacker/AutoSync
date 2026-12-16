@@ -60,21 +60,26 @@ public class ModListScreen extends BaseScreen {
     private void buildButtons() {
         int y = this.height - 28;
         int gap = 4;
-        int width = Math.min(150, (this.width - 30 - gap * 2) / 3);
-        int total = width * 3 + gap * 2;
+        int width = Math.min(130, (this.width - 30 - gap * 3) / 4);
+        int total = width * 4 + gap * 3;
         int left = this.width / 2 - total / 2;
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
-        addRenderableWidget(Buttons.builder(UiText.literal("Управление"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Моды"), button ->
             ScreenUtil.setScreen(new ModManageScreen(this, this.state)))
             .tooltip(UiText.literal("Отключить, включить, переименовать или удалить мод"))
             .bounds(left + width + gap, y, width, 20).build());
-        Button export = Buttons.builder(UiText.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
+        Button export = Buttons.builder(UiText.literal(this.exporting ? "..." : "TXT"), button ->
             export())
+            .tooltip(UiText.literal("Сохранить список файлов с SHA-512"))
             .bounds(left + (width + gap) * 2, y, width, 20).build();
         export.active = !this.exporting;
         addRenderableWidget(export);
+        addRenderableWidget(Buttons.builder(UiText.literal(".mrpack"), button ->
+            ScreenUtil.setScreen(new ModpackExportScreen(this, this.state)))
+            .tooltip(UiText.literal("Экспортировать сборку в .mrpack"))
+            .bounds(left + (width + gap) * 3, y, width, 20).build());
 
         int pages = pageCount();
         if (pages > 1) {
