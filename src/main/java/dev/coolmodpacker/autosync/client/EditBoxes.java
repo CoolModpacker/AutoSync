@@ -14,7 +14,7 @@ public final class EditBoxes {
 
     public static void hint(EditBox box, Component hint) {
         //? if >=1.20 {
-        EditBoxes.hint(box, hint);
+        box.setHint(hint);
         //?} else {
         /*box.setSuggestion(hint.getString());
         *///?}

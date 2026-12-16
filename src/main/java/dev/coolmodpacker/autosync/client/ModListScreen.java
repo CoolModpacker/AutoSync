@@ -60,15 +60,19 @@ public class ModListScreen extends BaseScreen {
     private void buildButtons() {
         int y = this.height - 28;
         int gap = 4;
-        int width = Math.min(170, (this.width - 30) / 2);
-        int total = width * 2 + gap;
+        int width = Math.min(150, (this.width - 30 - gap * 2) / 3);
+        int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, y, width, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Управление"), button ->
+            ScreenUtil.setScreen(new ModManageScreen(this, this.state)))
+            .tooltip(UiText.literal("Отключить, включить, переименовать или удалить мод"))
+            .bounds(left + width + gap, y, width, 20).build());
         Button export = Buttons.builder(UiText.literal(this.exporting ? "Экспорт..." : "Экспорт"), button ->
             export())
-            .bounds(left + width + gap, y, width, 20).build();
+            .bounds(left + (width + gap) * 2, y, width, 20).build();
         export.active = !this.exporting;
         addRenderableWidget(export);
 
