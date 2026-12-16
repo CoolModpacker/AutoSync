@@ -67,9 +67,9 @@ public class AnalysisScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal("Отчёт HTML"), button -> writeReport(true))
             .bounds(secondLeft + secondWidth + gap, y + 24, secondWidth, 20).build());
 
-        int thirdWidth = Math.min(150, (this.width - 40 - gap) / 2);
-        int thirdLeft = this.width / 2 - (thirdWidth * 2 + gap) / 2;
-        Button manifest = Buttons.builder(UiText.literal("Экспорт манифеста"), button ->
+        int thirdWidth = Math.min(130, (this.width - 30 - gap * 2) / 3);
+        int thirdLeft = this.width / 2 - (thirdWidth * 3 + gap * 2) / 2;
+        Button manifest = Buttons.builder(UiText.literal("Манифест"), button ->
             ScreenUtil.setScreen(new ManifestExportScreen(this, this.state, this.result)))
             .bounds(thirdLeft, y + 48, thirdWidth, 20).build();
         manifest.active = this.result != null;
@@ -77,13 +77,23 @@ public class AnalysisScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal("Публикации"), button ->
             ScreenUtil.setScreen(new PublicationsScreen(this, this.state)))
             .bounds(thirdLeft + thirdWidth + gap, y + 48, thirdWidth, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Поиск класса"), button ->
+            ScreenUtil.setScreen(new ClassSearchScreen(this, this.result)))
+            .bounds(thirdLeft + (thirdWidth + gap) * 2, y + 48, thirdWidth, 20).build());
 
-        int riskWidth = Math.min(200, this.width - 40);
+        int fourthWidth = Math.min(150, (this.width - 30 - gap) / 2);
+        int fourthLeft = this.width / 2 - (fourthWidth * 2 + gap) / 2;
         Button risk = Buttons.builder(UiText.literal("Риск-скан"), button -> riskScan())
             .tooltip(UiText.literal("Проверить jar на опасные файлы и вызовы"))
-            .bounds(this.width / 2 - riskWidth / 2, y + 72, riskWidth, 20).build();
+            .bounds(fourthLeft, y + 72, fourthWidth, 20).build();
         risk.active = this.result != null && !this.busy;
         addRenderableWidget(risk);
+        Button crash = Buttons.builder(UiText.literal("Краш-лог"), button ->
+            ScreenUtil.setScreen(new CrashReportScreen(this, this.result)))
+            .tooltip(UiText.literal("Разобрать последний файл из crash-reports"))
+            .bounds(fourthLeft + fourthWidth + gap, y + 72, fourthWidth, 20).build();
+        crash.active = !this.busy;
+        addRenderableWidget(crash);
 
         addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
