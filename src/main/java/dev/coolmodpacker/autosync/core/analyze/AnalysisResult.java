@@ -67,6 +67,10 @@ public final class AnalysisResult {
         public String side = "unknown";
         public String sha512;
         public Long size;
+        public int classes;
+        public int assets;
+        public int data;
+        public int mixins;
         public String error;
         public List<Dependency> dependencies = new ArrayList<>();
         public List<Dependency> breaks = new ArrayList<>();

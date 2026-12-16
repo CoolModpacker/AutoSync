@@ -1,17 +1,21 @@
 package dev.coolmodpacker.autosync.client;
 
 import dev.coolmodpacker.autosync.core.analyze.AnalysisResult;
+import dev.coolmodpacker.autosync.core.analyze.DependencyTree;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class AnalysisReportScreen extends BaseScreen {
 
+    private static final int CONTENT_TOP = 58;
+    private static final int ROW_HEIGHT = 11;
+
     private final Screen parent;
     private final AnalysisResult result;
+    private final DependencyTree tree;
     private String tab = "Проблемы";
     private int page;
 
@@ -19,28 +23,18 @@ public class AnalysisReportScreen extends BaseScreen {
         super(UiText.literal("Отчёт анализа"));
         this.parent = parent;
         this.result = result;
+        this.tree = DependencyTree.build(result);
     }
 
     @Override
     protected void init() {
         int gap = 4;
-        int width = Math.min(120, (this.width - 30 - gap * 2) / 3);
-        int left = this.width / 2 - (width * 3 + gap * 2) / 2;
-        addRenderableWidget(Buttons.builder(UiText.literal("Проблемы"), button -> {
-            this.tab = "Проблемы";
-            this.page = 0;
-            this.rebuild();
-        }).bounds(left, 30, width, 20).build());
-        addRenderableWidget(Buttons.builder(UiText.literal("Моды"), button -> {
-            this.tab = "Моды";
-            this.page = 0;
-            this.rebuild();
-        }).bounds(left + width + gap, 30, width, 20).build());
-        addRenderableWidget(Buttons.builder(UiText.literal("Обновления"), button -> {
-            this.tab = "Обновления";
-            this.page = 0;
-            this.rebuild();
-        }).bounds(left + (width + gap) * 2, 30, width, 20).build());
+        int width = Math.min(100, (this.width - 30 - gap * 3) / 4);
+        int left = this.width / 2 - (width * 4 + gap * 3) / 2;
+        addTab("Проблемы", left, width, gap, 0);
+        addTab("Моды", left, width, gap, 1);
+        addTab("Дерево", left, width, gap, 2);
+        addTab("Обновления", left, width, gap, 3);
 
         int bottom = this.height - 28;
         int bottomWidth = Math.min(140, (this.width - 30) / 2);
@@ -67,21 +61,40 @@ public class AnalysisReportScreen extends BaseScreen {
             .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
     }
 
+    private void addTab(String name, int left, int width, int gap, int index) {
+        addRenderableWidget(Buttons.builder(UiText.literal(name), button -> {
+            this.tab = name;
+            this.page = 0;
+            this.rebuild();
+        }).bounds(left + (width + gap) * index, 30, width, 20).build());
+    }
+
     @Override
     protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.centeredText(this.font, "Отчёт анализа — " + this.tab, this.width / 2, 14, 0xFFFFFF);
-        List<String> lines = lines();
+        graphics.centeredText(this.font, "Отчёт анализа | " + this.tab,
+            this.width / 2, 14, 0xFFFFFF);
+        List<Line> lines = lines();
         int pageSize = pageSize();
         int from = this.page * pageSize;
         int to = Math.min(lines.size(), from + pageSize);
-        int y = 58;
+        int y = CONTENT_TOP;
+        int hovered = hoveredRow(mouseX, mouseY, from, to, pageSize);
         for (int i = from; i < to; i++) {
-            graphics.text(this.font, UiText.shortText(lines.get(i), 92), 20, y,
-                color(lines.get(i)), false);
-            y += 11;
+            Line line = lines.get(i);
+            if (i - from == hovered && line.mod != null) {
+                graphics.fill(18, y - 1, this.width - 18, y + 9, 0x33FFFFFF);
+            }
+            graphics.text(this.font, UiText.shortText(line.text, maxChars()), 20, y,
+                line.color, false);
+            y += ROW_HEIGHT;
         }
         if (lines.isEmpty()) {
             graphics.centeredText(this.font, "Нет данных", this.width / 2, 70, 0xFFAAAAAA);
+        }
+        if (("Моды".equals(this.tab) || "Дерево".equals(this.tab)) && !lines.isEmpty()) {
+            graphics.centeredText(this.font,
+                "Нажмите на мод, чтобы открыть карточку",
+                this.width / 2, this.height - 70, 0xFF888888);
         }
         int pages = pages();
         if (pages > 1) {
@@ -90,51 +103,141 @@ public class AnalysisReportScreen extends BaseScreen {
         }
     }
 
-    private List<String> lines() {
-        List<String> lines = new ArrayList<>();
+    private int hoveredRow(int mouseX, int mouseY, int from, int to, int pageSize) {
+        if (mouseX < 18 || mouseX > this.width - 18 || mouseY < CONTENT_TOP
+            || mouseY >= CONTENT_TOP + pageSize * ROW_HEIGHT) {
+            return -1;
+        }
+        int row = (mouseY - CONTENT_TOP) / ROW_HEIGHT;
+        return from + row < to ? row : -1;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (button != 0) {
+            return false;
+        }
+        List<Line> lines = lines();
+        int pageSize = pageSize();
+        int from = this.page * pageSize;
+        int to = Math.min(lines.size(), from + pageSize);
+        int row = hoveredRow((int) mouseX, (int) mouseY, from, to, pageSize);
+        if (row < 0) {
+            return false;
+        }
+        int index = from + row;
+        if (index < 0 || index >= lines.size() || lines.get(index).mod == null) {
+            return false;
+        }
+        ScreenUtil.setScreen(new ModCardScreen(this, this.result, this.tree,
+            lines.get(index).mod));
+        return true;
+    }
+
+    private List<Line> lines() {
+        List<Line> lines = new ArrayList<>();
         switch (this.tab) {
             case "Моды":
                 for (AnalysisResult.ModInfo mod : this.result.mods) {
-                    lines.add((mod.name == null ? mod.file : mod.name) + " [" + mod.modId + "] "
-                        + (mod.version == null ? "" : mod.version) + " — " + mod.side);
+                    lines.add(new Line(DependencyTree.displayName(mod) + " [" + text(mod.modId) + "] "
+                        + text(mod.version) + " | " + text(mod.side), mod, 0xFFDDDDDD));
                 }
+                break;
+            case "Дерево":
+                treeLines(lines);
                 break;
             case "Обновления":
                 for (AnalysisResult.UpdateInfo update : this.result.updates) {
                     if (update.error != null) {
-                        lines.add(update.modId + ": " + update.error);
+                        lines.add(new Line(update.modId + ": " + update.error, null, 0xFFFF7777));
                     } else {
-                        lines.add(update.modId + ": " + update.currentVersion + " → "
-                            + update.latestVersion + " (" + update.fileName + ")");
+                        lines.add(new Line(update.modId + ": " + text(update.currentVersion)
+                            + " -> " + text(update.latestVersion) + " (" + text(update.fileName)
+                            + ")", null, 0xFFDDDDDD));
                     }
                 }
                 break;
             default:
                 for (AnalysisResult.Issue issue : this.result.issues) {
-                    lines.add("[" + issue.severity + "] " + issue.message
-                        + (issue.file == null ? "" : " — " + issue.file));
+                    lines.add(new Line("[" + issue.severity + "] " + issue.message
+                        + (issue.file == null ? "" : " | " + issue.file), null,
+                        color(issue.severity)));
                 }
                 break;
         }
         return lines;
     }
 
-    private int color(String line) {
-        if (line.startsWith("[error]")) {
-            return 0xFF7777;
+    private void treeLines(List<Line> lines) {
+        if (this.tree.roots.isEmpty()) {
+            lines.add(new Line("Связей между установленными модами нет", null, 0xFFAAAAAA));
         }
-        if (line.startsWith("[warn]")) {
-            return 0xFFCC77;
+        for (DependencyTree.Node root : this.tree.roots) {
+            addNode(lines, root, 0);
+        }
+        if (!this.tree.orphans.isEmpty()) {
+            lines.add(new Line("", null, 0xFFAAAAAA));
+            lines.add(new Line("Одиночки без связей: " + this.tree.orphans.size(),
+                null, 0xFFFFDD88));
+            for (AnalysisResult.ModInfo orphan : this.tree.orphans) {
+                lines.add(new Line("  - " + DependencyTree.displayName(orphan)
+                    + " [" + text(orphan.modId) + "]", orphan, 0xFFCCCCCC));
+            }
+        }
+    }
+
+    private void addNode(List<Line> lines, DependencyTree.Node node, int depth) {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < depth; i++) {
+            builder.append("  ");
+        }
+        if (depth > 0) {
+            builder.append("- ");
+        }
+        builder.append(DependencyTree.displayName(node.mod));
+        builder.append(" [").append(text(node.mod.modId)).append(']');
+        if (node.optional) {
+            builder.append(" | опционально");
+        }
+        if (node.reference) {
+            builder.append(node.cycle ? " | цикл" : " | общий узел");
+        }
+        int color = node.cycle ? 0xFFFFAA55
+            : node.reference ? 0xFF888888
+            : depth == 0 ? 0xFFFFFFFF : 0xFFDDDDDD;
+        lines.add(new Line(builder.toString(), node.mod, color));
+        for (DependencyTree.Node child : node.children) {
+            addNode(lines, child, depth + 1);
+        }
+    }
+
+    private int color(String severity) {
+        if ("error".equalsIgnoreCase(severity)) {
+            return 0xFFFF7777;
+        }
+        if ("warn".equalsIgnoreCase(severity)) {
+            return 0xFFFFCC77;
         }
         return 0xFFDDDDDD;
     }
 
     private int pageSize() {
-        return Math.max(4, (this.height - 120) / 11);
+        return Math.max(4, (this.height - 120) / ROW_HEIGHT);
     }
 
     private int pages() {
         return Math.max(1, (lines().size() + pageSize() - 1) / pageSize());
+    }
+
+    private int maxChars() {
+        return Math.max(30, this.width / 6 - 4);
+    }
+
+    private static String text(String value) {
+        return value == null || value.trim().isEmpty() ? "нет" : value;
     }
 
     @Override
@@ -145,5 +248,17 @@ public class AnalysisReportScreen extends BaseScreen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    private static final class Line {
+        private final String text;
+        private final AnalysisResult.ModInfo mod;
+        private final int color;
+
+        private Line(String text, AnalysisResult.ModInfo mod, int color) {
+            this.text = text;
+            this.mod = mod;
+            this.color = color;
+        }
     }
 }

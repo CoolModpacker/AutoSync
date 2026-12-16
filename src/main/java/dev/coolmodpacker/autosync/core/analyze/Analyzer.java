@@ -110,6 +110,7 @@ public final class Analyzer {
             return info;
         }
         try (ZipFile zip = new ZipFile(jar.toFile())) {
+            countEntries(zip, info);
             if (readFabric(zip, info)) {
                 return info;
             }
@@ -151,13 +152,19 @@ public final class Analyzer {
         String environment = string(json, "environment");
         info.side = "client".equalsIgnoreCase(environment) ? "client"
             : "server".equalsIgnoreCase(environment) ? "server" : "both";
-        readFabricDependencies(json.getAsJsonObject("depends"), info.dependencies, true);
-        readFabricDependencies(json.getAsJsonObject("breaks"), info.breaks, false);
+        readFabricDependencies(json.getAsJsonObject("depends"), info.dependencies,
+            true, "required");
+        readFabricDependencies(json.getAsJsonObject("recommends"), info.dependencies,
+            false, "optional");
+        readFabricDependencies(json.getAsJsonObject("suggests"), info.dependencies,
+            false, "optional");
+        readFabricDependencies(json.getAsJsonObject("breaks"), info.breaks,
+            false, "incompatible");
         return true;
     }
 
     private static void readFabricDependencies(JsonObject object, List<AnalysisResult.Dependency> target,
-                                               boolean mandatory) {
+                                               boolean mandatory, String type) {
         if (object == null) {
             return;
         }
@@ -165,9 +172,32 @@ public final class Analyzer {
             AnalysisResult.Dependency dependency = new AnalysisResult.Dependency();
             dependency.modId = entry.getKey();
             dependency.mandatory = mandatory;
-            dependency.type = mandatory ? "required" : "incompatible";
+            dependency.type = type;
             dependency.versionRange = valueString(entry.getValue());
             target.add(dependency);
+        }
+    }
+
+    private static void countEntries(ZipFile zip, AnalysisResult.ModInfo info) {
+        java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            if (entry.isDirectory()) {
+                continue;
+            }
+            String name = entry.getName().toLowerCase(Locale.ROOT);
+            if (name.endsWith(".class")) {
+                info.classes++;
+            }
+            if (name.startsWith("assets/")) {
+                info.assets++;
+            }
+            if (name.startsWith("data/")) {
+                info.data++;
+            }
+            if (name.endsWith(".json") && name.contains("mixin")) {
+                info.mixins++;
+            }
         }
     }
 
@@ -441,7 +471,7 @@ public final class Analyzer {
         }
     }
 
-    private static boolean isBuiltin(String modId) {
+    static boolean isBuiltin(String modId) {
         return BUILTIN.contains(modId.toLowerCase(Locale.ROOT));
     }
 
