@@ -48,9 +48,15 @@ public class PublicationsScreen extends BaseScreen {
             .bounds(left + width + gap, y + 24, width, 20).build());
 
         int bottom = this.height - 28;
+        int bottomWidth = Math.min(160, (this.width - 40 - gap) / 2);
+        int bottomLeft = this.width / 2 - (bottomWidth * 2 + gap) / 2;
+        addRenderableWidget(Buttons.builder(UiText.literal("Экспорт .mrpack"), button ->
+            ScreenUtil.setScreen(new ModpackExportScreen(this, this.state)))
+            .tooltip(UiText.literal("Экспортировать текущую сборку в .mrpack"))
+            .bounds(bottomLeft, bottom, bottomWidth, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
-            .bounds(this.width / 2 - 80, bottom, 160, 20).build());
+            .bounds(bottomLeft + bottomWidth + gap, bottom, bottomWidth, 20).build());
 
         refresh();
     }

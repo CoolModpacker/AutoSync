@@ -2,6 +2,7 @@ package dev.coolmodpacker.autosync.client;
 
 import dev.coolmodpacker.autosync.core.State;
 import dev.coolmodpacker.autosync.core.publish.GitHubPublishService;
+import dev.coolmodpacker.autosync.core.publish.PublishExporter;
 import dev.coolmodpacker.autosync.core.publish.PublishForm;
 import dev.coolmodpacker.autosync.core.publish.PublishService;
 import dev.coolmodpacker.autosync.core.publish.PublicationStore;
@@ -28,6 +29,7 @@ public class PublishProgressScreen extends BaseScreen {
     private final boolean update;
     private final char[] password;
     private final String token;
+    private final boolean exportOnly;
 
     private volatile String message = "Подготовка...";
     private volatile long done;
@@ -37,7 +39,12 @@ public class PublishProgressScreen extends BaseScreen {
 
     public PublishProgressScreen(Screen returnScreen, Path gameDir, State state, PublishForm form,
                                  boolean update, char[] password, String token) {
-        super(UiText.literal("Публикация"));
+        this(returnScreen, gameDir, state, form, update, password, token, false);
+    }
+
+    public PublishProgressScreen(Screen returnScreen, Path gameDir, State state, PublishForm form,
+                                 boolean update, char[] password, String token, boolean exportOnly) {
+        super(UiText.literal(exportOnly ? "Экспорт модпака" : "Публикация"));
         this.returnScreen = returnScreen;
         this.gameDir = gameDir;
         this.state = state;
@@ -45,6 +52,7 @@ public class PublishProgressScreen extends BaseScreen {
         this.update = update;
         this.password = password;
         this.token = token;
+        this.exportOnly = exportOnly;
     }
 
     @Override
@@ -68,47 +76,67 @@ public class PublishProgressScreen extends BaseScreen {
                     PlatformHelper.getInstance(), this.password)
                 : PublishService.firstPublication(this.gameDir, this.form, this.state,
                     PlatformHelper.getInstance(), this.password);
-            setMessage("Отправка файлов в GitHub...");
-            String title = (this.update ? "Обновление " : "Новая сборка ") + this.form.name
-                + " " + this.form.version;
-            String body = pullRequestBody(publication);
-            GitHubPublishService.Result result = GitHubPublishService.publish(this.token, publication,
-                title, body, new GitHubPublishService.Progress() {
-                    @Override
-                    public void update(String text, int current) {
+            if (this.exportOnly) {
+                setMessage("Экспорт модпака...");
+                PublishExporter.Result export = PublishExporter.export(this.gameDir, publication,
+                    (text, current, maximum) -> {
                         setMessage(text);
                         done = current;
-                    }
-
-                    @Override
-                    public void total(int maximum) {
                         total = maximum;
-                    }
-                });
-            PublicationStore.Record record = new PublicationStore.Record();
-            record.packId = this.form.id;
-            record.name = this.form.name;
-            record.version = this.form.version;
-            record.prUrl = result.url;
-            record.prNumber = result.number;
-            record.branch = result.branch;
-            record.status = "PR открыт";
-            PublicationStore.add(this.gameDir, record);
-            success = true;
-            finished = true;
-            lines.add("PR #" + result.number + " открыт.");
-            lines.add(result.url);
-            lines.add("Проверка и модерация выполняются вручную.");
-            lines.add("Escrow-файл будет перенесён модератором в PackKeys.");
-            if (result.login != null) {
-                lines.add("Отправлено от GitHub-аккаунта: " + result.login);
+                    });
+                success = true;
+                finished = true;
+                lines.add("Модпак экспортирован: " + export.fileCount() + " файлов.");
+                lines.add("Папка: " + export.folder());
+                lines.add("Архив: " + export.zip());
+                lines.add("Загрузите папку packs/" + this.form.id
+                    + " в форк CommunityPacks и откройте PR.");
+                lines.add("Токен GitHub для экспорта не использовался.");
+            } else {
+                setMessage("Отправка файлов в GitHub...");
+                String title = (this.update ? "Обновление " : "Новая сборка ") + this.form.name
+                    + " " + this.form.version;
+                String body = pullRequestBody(publication);
+                GitHubPublishService.Result result = GitHubPublishService.publish(this.token, publication,
+                    title, body, new GitHubPublishService.Progress() {
+                        @Override
+                        public void update(String text, int current) {
+                            setMessage(text);
+                            done = current;
+                        }
+
+                        @Override
+                        public void total(int maximum) {
+                            total = maximum;
+                        }
+                    });
+                PublicationStore.Record record = new PublicationStore.Record();
+                record.packId = this.form.id;
+                record.name = this.form.name;
+                record.version = this.form.version;
+                record.prUrl = result.url;
+                record.prNumber = result.number;
+                record.branch = result.branch;
+                record.status = "PR открыт";
+                PublicationStore.add(this.gameDir, record);
+                success = true;
+                finished = true;
+                lines.add("PR #" + result.number + " открыт.");
+                lines.add(result.url);
+                lines.add("Проверка и модерация выполняются вручную.");
+                lines.add("Escrow-файл будет перенесён модератором в PackKeys.");
+                if (result.login != null) {
+                    lines.add("Отправлено от GitHub-аккаунта: " + result.login);
+                }
             }
         } catch (Exception exception) {
             lines.add(message(exception));
         } finally {
             java.util.Arrays.fill(this.password, '\0');
         }
-        String heading = success ? "Публикация отправлена" : "Публикация не отправлена";
+        String heading = success
+            ? (this.exportOnly ? "Модпак экспортирован" : "Публикация отправлена")
+            : (this.exportOnly ? "Экспорт не выполнен" : "Публикация не отправлена");
         List<String> finalLines = lines;
         finished = true;
         Minecraft minecraft = Minecraft.getInstance();
@@ -139,7 +167,8 @@ public class PublishProgressScreen extends BaseScreen {
 
     @Override
     protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.centeredText(this.font, "ПУБЛИКАЦИЯ", this.width / 2, 24, 0xFFFFFF);
+        graphics.centeredText(this.font, this.exportOnly ? "ЭКСПОРТ МОДПАКА" : "ПУБЛИКАЦИЯ",
+            this.width / 2, 24, 0xFFFFFF);
         graphics.centeredText(this.font, this.form.name + " • " + this.form.version,
             this.width / 2, 38, 0xFFE0E0E0);
         graphics.centeredText(this.font, UiText.shortText(this.message, 70),
@@ -162,7 +191,9 @@ public class PublishProgressScreen extends BaseScreen {
         graphics.centeredText(this.font, progress, this.width / 2, y + 18, 0xFFAAAAAA);
         graphics.centeredText(this.font, "Не закрывайте игру до появления результата",
             this.width / 2, y + 42, 0xFFFF55);
-        graphics.centeredText(this.font, "PR: " + PublishService.COMMUNITY_REPO,
+        graphics.centeredText(this.font, this.exportOnly
+                ? "Файлы: autosync/exports"
+                : "PR: " + PublishService.COMMUNITY_REPO,
             this.width / 2, this.height - 32, 0xFF888888);
     }
 

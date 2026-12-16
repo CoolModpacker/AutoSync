@@ -15,8 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Confirms the publication: the owner-key password, the GitHub token and the
- * final transport check. Nothing is uploaded until «Опубликовать» is pressed.
+ * Confirms the publication: the owner-key password, the optional GitHub token
+ * and the final transport check. «Экспорт» prepares local files without a
+ * token; «Опубликовать» uses the token only to send the pull request.
  */
 public class PublishSubmitScreen extends BaseScreen {
 
@@ -32,7 +33,7 @@ public class PublishSubmitScreen extends BaseScreen {
 
     public PublishSubmitScreen(PublishFormScreen parent, Screen returnScreen, State state,
                                PublishForm form, boolean update) {
-        super(UiText.literal("Отправка публикации"));
+        super(UiText.literal("Публикация"));
         this.parent = parent;
         this.returnScreen = returnScreen;
         this.state = state;
@@ -66,7 +67,7 @@ public class PublishSubmitScreen extends BaseScreen {
 
         this.token = new EditBox(this.font, x, y, width, 20, UiText.literal("GitHub token"));
         this.token.setMaxLength(255);
-        EditBoxes.hint(this.token, UiText.literal("GitHub token с правом repo (classic)"));
+        EditBoxes.hint(this.token, UiText.literal("Только для PR: classic public_repo или fine-grained CommunityPacks"));
         String saved = PublicationStore.loadToken(PlatformHelper.getInstance().getGameDir());
         if (saved != null && !saved.trim().isEmpty()) {
             this.token.setValue(saved);
@@ -74,15 +75,23 @@ public class PublishSubmitScreen extends BaseScreen {
         this.addRenderableWidget(this.token);
 
         y += 34;
-        int buttonWidth = Math.min(150, (this.width - 40) / 2);
-        addRenderableWidget(Buttons.builder(UiText.literal("Опубликовать"), button -> submit())
-            .bounds(this.width / 2 + 2, this.height - 28, buttonWidth, 20).build());
+        int gap = 4;
+        int buttonWidth = Math.min(140, (this.width - 40 - gap * 2) / 3);
+        int total = buttonWidth * 3 + gap * 2;
+        int left = this.width / 2 - total / 2;
+        int bottom = this.height - 28;
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
-            .bounds(this.width / 2 - buttonWidth - 2, this.height - 28, buttonWidth, 20).build());
+            .bounds(left, bottom, buttonWidth, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Экспорт"), button -> submit(true))
+            .tooltip(UiText.literal("Сохранить модпак для ручной публикации без токена"))
+            .bounds(left + buttonWidth + gap, bottom, buttonWidth, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Опубликовать"), button -> submit(false))
+            .tooltip(UiText.literal("Отправить pull request, нужен GitHub token"))
+            .bounds(left + (buttonWidth + gap) * 2, bottom, buttonWidth, 20).build());
     }
 
-    private void submit() {
+    private void submit(boolean exportOnly) {
         this.errors = new ArrayList<>();
         String pass = this.password.getValue();
         String tokenValue = this.token.getValue().trim();
@@ -92,41 +101,43 @@ public class PublishSubmitScreen extends BaseScreen {
         if (!this.update && !pass.equals(this.repeat.getValue())) {
             this.errors.add("Пароли не совпадают.");
         }
-        if (tokenValue.trim().isEmpty()) {
+        if (!exportOnly && tokenValue.trim().isEmpty()) {
             this.errors.add("Введите GitHub token. Без него нельзя открыть PR.");
         }
         if (!this.errors.isEmpty()) {
             return;
         }
         Path gameDir = PlatformHelper.getInstance().getGameDir();
-        try {
-            PublicationStore.saveToken(gameDir, tokenValue);
-        } catch (Exception exception) {
-            this.errors.add("Не удалось сохранить токен: " + message(exception));
-            return;
+        if (!exportOnly) {
+            try {
+                PublicationStore.saveToken(gameDir, tokenValue);
+            } catch (Exception exception) {
+                this.errors.add("Не удалось сохранить токен: " + message(exception));
+                return;
+            }
         }
         ScreenUtil.setScreen(new PublishProgressScreen(this.returnScreen, gameDir, this.state, this.form,
-            this.update, pass.toCharArray(), tokenValue));
+            this.update, pass.toCharArray(), exportOnly ? null : tokenValue, exportOnly));
     }
 
     @Override
     protected void renderContent(UiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.centeredText(this.font, "ОТПРАВКА ПУБЛИКАЦИИ", this.width / 2, 14, 0xFFFFFF);
+        graphics.centeredText(this.font, "ПУБЛИКАЦИЯ", this.width / 2, 14, 0xFFFFFF);
         graphics.centeredText(this.font, this.form.name + " • " + this.form.version,
             this.width / 2, 27, 0xFFE0E0E0);
         graphics.text(this.font, "ID: " + UiText.shortText(this.form.id, 70), 20, 34, 0xFFAAAAAA, false);
         graphics.text(this.font, "Контакт: " + UiText.shortText(this.form.contact, 70),
-            20, 152, 0xFFAAAAAA, false);
+            20, 148, 0xFFAAAAAA, false);
         graphics.text(this.font, "PR будет открыт в " + PublishService.COMMUNITY_REPO + " (main).",
-            20, 166, 0xFFAAAAAA, false);
-        graphics.text(this.font, "Токен хранится локально в autosync/github.token с правами только владельца.",
-            20, 178, 0xFF777777, false);
-        graphics.text(this.font, "Пароль ключа не сохраняется и не отправляется.",
-            20, 190, 0xFF777777, false);
-        int y = 206;
+            20, 160, 0xFFAAAAAA, false);
+        graphics.text(this.font, "Токен нужен только для «Опубликовать». «Экспорт» работает без токена.",
+            20, 172, 0xFF777777, false);
+        graphics.text(this.font, "Fine-grained: CommunityPacks, Contents и Pull requests. Classic: public_repo.",
+            20, 184, 0xFF777777, false);
+        int y = 196;
         for (String error : this.errors) {
             for (String line : UiText.wrap("• " + error, 82)) {
-                if (y > this.height - 40) {
+                if (y > this.height - 42) {
                     return;
                 }
                 graphics.text(this.font, line, 20, y, 0xFFFF7777, false);
