@@ -4,6 +4,9 @@ import dev.coolmodpacker.autosync.core.analyze.AnalysisResult;
 import dev.coolmodpacker.autosync.core.analyze.DependencyTree;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.11 {
+import net.minecraft.client.input.MouseButtonEvent;
+//?}
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,11 +115,25 @@ public class AnalysisReportScreen extends BaseScreen {
         return from + row < to ? row : -1;
     }
 
+    //? if >=1.21.11 {
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) {
+            return true;
+        }
+        return handleClick(event.x(), event.y(), event.button());
+    }
+    //?} else {
+    /*@Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
+        return handleClick(mouseX, mouseY, button);
+    }
+    *///?}
+
+    private boolean handleClick(double mouseX, double mouseY, int button) {
         if (button != 0) {
             return false;
         }
