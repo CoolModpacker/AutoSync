@@ -164,15 +164,19 @@ public class AutoSyncScreen extends BaseScreen {
     private void buildBottomButtons() {
         int bottom = this.height - 28;
         int gap = 4;
-        int width = Math.min(190, (this.width - 30) / 2);
-        int total = width * 2 + gap;
+        int width = Math.min(190, (this.width - 30 - gap * 2) / 3);
+        int total = width * 3 + gap * 2;
         int left = this.width / 2 - total / 2;
-        int right = left + width + gap;
+        int middle = left + width + gap;
+        int right = middle + width + gap;
         int row1 = bottom - 24;
 
+        addRenderableWidget(Buttons.builder(UiText.literal("Обновить моды"), button ->
+            ScreenUtil.setScreen(new ModUpdatesScreen(this, this.state)))
+            .bounds(left, row1, width, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Список модов"), button ->
             ScreenUtil.setScreen(new ModListScreen(this, this.state)))
-            .bounds(left, row1, width, 20).build());
+            .bounds(middle, row1, width, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Проверить снова"), button -> {
             this.checked = false;
             this.checking = false;
@@ -186,7 +190,7 @@ public class AutoSyncScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal(this.state.selectedPack == null
             ? "Установить сборку" : "Сменить сборку"), button ->
             ScreenUtil.setScreen(new PackSelectScreen(this, this.state)))
-            .bounds(right, bottom, width, 20).build());
+            .bounds(middle, bottom, width * 2 + gap, 20).build());
     }
 
     private void addUpdateButtons(int y, Runnable onUpdate, Runnable onIgnore) {

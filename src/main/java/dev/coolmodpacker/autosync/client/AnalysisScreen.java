@@ -111,7 +111,7 @@ public class AnalysisScreen extends BaseScreen {
                     if (finalResult != null) {
                         this.result = finalResult;
                         this.status = "Готово: " + finalResult.stats.total + " модов, проблем: "
-                            + finalResult.issues.size() + ", обновлений: " + finalResult.updates.size();
+                            + finalResult.issues.size() + ", обновлений: " + finalResult.stats.updateable;
                     }
                     if (ScreenUtil.currentScreen() == this) {
                         this.rebuild();
@@ -145,7 +145,9 @@ public class AnalysisScreen extends BaseScreen {
                 if (minecraft != null) {
                     minecraft.execute(() -> {
                         this.busy = false;
-                        this.status = "Обновлений: " + captured.updates.size();
+                        int failed = captured.updates.size() - captured.stats.updateable;
+                        this.status = "Обновлений: " + captured.stats.updateable
+                            + (failed > 0 ? " • не проверено: " + failed : "");
                         if (ScreenUtil.currentScreen() == this) {
                             this.rebuild();
                         }
@@ -212,7 +214,7 @@ public class AnalysisScreen extends BaseScreen {
             graphics.centeredText(this.font, UiText.shortText(summary, 78),
                 this.width / 2, 132, 0xFFE0E0E0);
             String issues = "Ошибки: " + this.result.count("error") + " • предупреждения: "
-                + this.result.count("warn") + " • обновления: " + this.result.updates.size();
+                + this.result.count("warn") + " • обновления: " + this.result.stats.updateable;
             graphics.centeredText(this.font, UiText.shortText(issues, 78),
                 this.width / 2, 144, 0xFFFFAA);
             int y = 164;

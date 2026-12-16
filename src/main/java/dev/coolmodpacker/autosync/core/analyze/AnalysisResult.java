@@ -103,6 +103,7 @@ public final class AnalysisResult {
         public String sha512;
         public Long size;
         public String projectId;
+        public String localFile;
         public String error;
     }
 }
