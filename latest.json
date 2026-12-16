@@ -1,76 +1,76 @@
 {
   "schema": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "assets": {
     "fabric-1.20.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-1.20.1-1.1.0.jar",
-      "sha512": "c359afe06bff8affe8bdd9c1413bb8c0304a3f4008ad4b4697d6c51989c27a50590773b3f44080ecaa61eb6e683dc111849b743d86b40ade8d036c05c8ecdb01",
-      "size": 278898
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-1.20.1-1.2.0.jar",
+      "sha512": "e4bb057318aafe896d6373dbf8bfca24baf0acd5086fd30bd15d4f920a3880079ba0faac94910ef50e695309022b2d20277e076a2e55d280e790f32635d2d7bf",
+      "size": 299170
     },
     "fabric-1.21.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-1.21.1-1.1.0.jar",
-      "sha512": "1d6d6fa347f132d82f667c20c6f75e47e69d7d86f2296e2d65c27bd5e0d6e1b3b9e1777042d268658df23acd2cffd2da63ed3134edd4496e3f57d7f525e367a8",
-      "size": 279005
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-1.21.1-1.2.0.jar",
+      "sha512": "3d30b806a73773a7b0b449132c80ed3725e64b93df1543bfa39f6e9e8091d7dd49ee144aa3b4004a0239c74349e288f37f7913ccae3338c6b005c867dd4557a3",
+      "size": 299282
     },
     "fabric-1.21.11": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-1.21.11-1.1.0.jar",
-      "sha512": "94bb0beb0092bd3c028b0011569b1d947df7dd4b43ac96966cdd7859b473a5c6fcd8ddcfb7f36e91403db6cbe1150083a4053de6ec259c32e7512759130b2ca1",
-      "size": 279115
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-1.21.11-1.2.0.jar",
+      "sha512": "1bd9dbf2c6097c82f50151cbf5a80cb836c04eaa2183f1f364578a092076582da059ff0da29f8f616e681483918990df8af285ae0a5f148d124b1e9e1530d0d4",
+      "size": 299392
     },
     "fabric-26.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-26.1-1.1.0.jar",
-      "sha512": "02459e9b5198495340c99e52301c9b360ff0136a761e43e81f673f81a736a59c5fb55b68e78ce465a56bcfffa6b12c24b5107828dcb8f00b4bcfa8d7a101272d",
-      "size": 276537
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-26.1-1.2.0.jar",
+      "sha512": "1902cc2d1ea21699a6214f2510765012f09a751a1216713ee95765eb92b92570d942c061e99e396e866ab8c81f79672610ff159bc0754b6e386e2b0f247de1e3",
+      "size": 296838
     },
     "fabric-26.2": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-26.2-1.1.0.jar",
-      "sha512": "ddb67ba89f9fa5f3434b8fe011e739cb90eb66b97b10e1077fe3e3fc0a65c1c76e6f0b60a1f9dfbe188ef1b3060628d02dc658ae7c7acf356b1b7eb1c7f63f63",
-      "size": 276566
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-26.2-1.2.0.jar",
+      "sha512": "c34f5c55cd462654a8e15d4dfd173b18f14201d286d0622cd83ff057ed355e2b5ccbd1f07f98e5b19669ef1739df70dc8ed5655cd7687e331ac00a9cd7802054",
+      "size": 296867
     },
     "fabric-26.3": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-26.3-1.1.0.jar",
-      "sha512": "f4d847e43ee8af609a6e61fa83e614c40a86dfaed8d7a19baf906a19e7c5cbaeef69043b2c1bf0cc61202b25890e9eb947c1db3fa22a1e24684bdde3f69741fa",
-      "size": 276563
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-26.3-1.2.0.jar",
+      "sha512": "3c86b30e5d19db75339d86b239d31f211aa2c2e8af50444f48f384ca238e8e551c6d086f21e1fb29f9301b676d7bf2c4481e0c8d4ea99f830dbf5f5971180686",
+      "size": 296864
     },
     "fabric-26.4": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-fabric-26.4-1.1.0.jar",
-      "sha512": "b40f620f86b0c190968f7756d9b68e2cf40d85ed4113693ea1cbe545f674185cab5b5cbe0e32086fd528b4f0b7cc6c19cec9acc4a4fdefbfe82d1c6db6890dd1",
-      "size": 277622
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-fabric-26.4-1.2.0.jar",
+      "sha512": "c2631d388f20fe812c31ea5278e6217be9890e22a4303491a537d311c593ac6909f00916f62cb2788efa08fde9504ad30b6165d1cf24f6f3cb7cb29eaf1b554a",
+      "size": 297965
     },
     "forge-1.20.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-forge-1.20.1-1.1.0.jar",
-      "sha512": "e686a644ac79c6ce9b3747b5de5383971c4b5e009bcc01ee6d208076496946d60cf7399f3f49e6356a8ff0299e9246967f83085246c1a00e0726e55fe757ac8b",
-      "size": 276294
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-forge-1.20.1-1.2.0.jar",
+      "sha512": "c7b9de8b3bf841b140c1a6416e77c59e77cce76c41ad6c49fa51ad39f876964f00651084b653dd6cc9d6dcbaf17bdfe0f740e7a3c10b369efff81a35e1e72d16",
+      "size": 296368
     },
     "neoforge-1.21.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-1.21.1-1.1.0.jar",
-      "sha512": "9b44c08793e480e02bec27b4684c7394ae5526b509a5f0815546e2c68edba440671c3ed6da21dc17b85f2d9cde006cb818c207a9afd0ebd7c2fbe9d099d9b1b3",
-      "size": 274188
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-1.21.1-1.2.0.jar",
+      "sha512": "03f1b3cd3c849d60491006455bccd6bbf118e210b1c44e81125752391151d6c3f89ab4d647d819563f45410080b00de3b310338f80ae5e34fda627a4cda9589c",
+      "size": 294341
     },
     "neoforge-1.21.11": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-1.21.11-1.1.0.jar",
-      "sha512": "3ef7f35373bcf362546bdffd9b46c95dd0c8b98d9e78d9ab4348671e140d25998d192ce8f0e8330a5c35f8e2578397a4b6bf0cfca8cfc089f043407b270adb8b",
-      "size": 274291
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-1.21.11-1.2.0.jar",
+      "sha512": "085c535b7ed72af8845c64c5e30e1c417e693074c7fcf2d8753f067a25c5a304fc42d2064d119a6f4d7e7f88342aa6a6a6b7d513bc4faee22db53eb61619ffbc",
+      "size": 294444
     },
     "neoforge-26.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-26.1-1.1.0.jar",
-      "sha512": "ef8a6498a89789253c50166af0af153b8bf0bb4e7527c53af8180da7e90263cbbaac394890295efd6023027506ea9c84c161b564380b55652606eaa4e0b6d4c1",
-      "size": 274296
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-26.1-1.2.0.jar",
+      "sha512": "381c3384f24f895742a8517496d0c4932a7e713866803ee0e4e05f24baffbaf2cc7e1ada90efdcf6b7ab20c33ac778a19ab1c7f8a4d64cbdb5d5c0a91e119659",
+      "size": 294543
     },
     "neoforge-26.2": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-26.2-1.1.0.jar",
-      "sha512": "08568b7f42fb066a1e280b44bb2c47156c08673c9162834e201d6dc5f74ecb7e83040b67ca2d2c02119d5b8ac55f3643907960c952aba67c9a231d685926e95b",
-      "size": 274322
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-26.2-1.2.0.jar",
+      "sha512": "d008c65dbb53c6d570a96f93431c16df707226603a02fa494846fae09c0748c15c68a88ff8d5122942d88316fe8a380bbbf1954ecd93370832cfa327a2624bed",
+      "size": 294569
     },
     "neoforge-26.3": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-26.3-1.1.0.jar",
-      "sha512": "9663d354e9fc055f047dc6676d20f4e496ce86d60d971b9bfe76be49e16f0ce217cbb3f15405319d1bad2a751ce84e0066e15c4fe483885bb658f340c8aa3d3e",
-      "size": 274320
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-26.3-1.2.0.jar",
+      "sha512": "8b0d59d9d33b8a0847551472c6b1854b421cd8d1b3fa6940d78ab7f83c5f21771d60638068253124ccd14c628e1169888a63d2ae3c74a572c38b50a31d0a2859",
+      "size": 294567
     },
     "neoforge-26.4": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.1.0/autosync-neoforge-26.4-1.1.0.jar",
-      "sha512": "258c4710a2b6b0737f9365169d1748ba12b81dd85eaa43f8bcad1ccc432b8de693ae4404729fa10bdc513a3b504d956b6046d83be1ac341b40df9f9af90a1e50",
-      "size": 274366
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.2.0/autosync-neoforge-26.4-1.2.0.jar",
+      "sha512": "362ba7a42b117a371669782ef759e7b8fb9e6c7baa86d35c66da704c5345c23590aa1e0752250295a1bdcf85efd1680a50a9b4471a164ef61b5e1670dfcf1c4f",
+      "size": 294613
     }
   }
 }
