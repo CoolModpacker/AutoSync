@@ -13,6 +13,7 @@ public final class State {
     public String installedPackVersion;
     public Map<String, List<String>> ignored = new LinkedHashMap<>();
     public Map<String, InstalledFile> installed = new LinkedHashMap<>();
+    public Map<String, RemovedFile> removed = new LinkedHashMap<>();
 
     public boolean isIgnored(String key, String version) {
         if (key == null || version == null || ignored == null) {
@@ -43,5 +44,13 @@ public final class State {
 
     public String selectedPackKey() {
         return selectedPack == null ? null : "pack:" + selectedPack;
+    }
+
+    public static final class RemovedFile {
+        public String file;
+        public String path;
+        public String removedAt;
+        public String sha512;
+        public Long size;
     }
 }

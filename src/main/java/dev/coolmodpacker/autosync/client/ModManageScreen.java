@@ -69,18 +69,21 @@ public class ModManageScreen extends BaseScreen {
 
         int gap = 4;
         int bottom = this.height - 28;
-        int buttonWidth = Math.min(140, (this.width - 30 - gap * 2) / 3);
-        int left = this.width / 2 - (buttonWidth * 3 + gap * 2) / 2;
+        int buttonWidth = Math.min(120, (this.width - 30 - gap * 3) / 4);
+        int left = this.width / 2 - (buttonWidth * 4 + gap * 3) / 2;
         addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
             ScreenUtil.setScreen(this.parent))
             .bounds(left, bottom, buttonWidth, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Поиск"), button ->
             ScreenUtil.setScreen(new ModSearchScreen(this, this.state)))
             .bounds(left + buttonWidth + gap, bottom, buttonWidth, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Корзина"), button ->
+            ScreenUtil.setScreen(new ModTrashScreen(this, this.state)))
+            .bounds(left + (buttonWidth + gap) * 2, bottom, buttonWidth, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal("Обновить"), button -> {
             this.status = null;
             this.rebuild();
-        }).bounds(left + (buttonWidth + gap) * 2, bottom, buttonWidth, 20).build());
+        }).bounds(left + (buttonWidth + gap) * 3, bottom, buttonWidth, 20).build());
 
         int navWidth = Math.min(120, (this.width - 30 - gap * 3) / 4);
         int navLeft = this.width / 2 - (navWidth * 4 + gap * 3) / 2;

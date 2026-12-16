@@ -1,7 +1,9 @@
 package dev.coolmodpacker.autosync.client;
 
 import dev.coolmodpacker.autosync.core.ModFileService;
+import dev.coolmodpacker.autosync.core.ModTrashService;
 import dev.coolmodpacker.autosync.core.State;
+import dev.coolmodpacker.autosync.core.analyze.AnalysisResult;
 import dev.coolmodpacker.autosync.platform.PlatformHelper;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -102,13 +104,53 @@ public class ModFileScreen extends BaseScreen {
     private void confirmRemove() {
         List<String> lines = new ArrayList<>();
         lines.add("Файл: " + this.name);
+        try {
+            Path gameDir = PlatformHelper.getInstance().getGameDir();
+            ModTrashService.RemovalInfo info = ModTrashService.inspect(gameDir, this.name);
+            if (!info.required.isEmpty()) {
+                lines.add("Обязательно зависят: " + names(info.required));
+                lines.add("Без этого мода они могут не запуститься.");
+            }
+            if (!info.optional.isEmpty()) {
+                lines.add("Опционально зависят: " + names(info.optional));
+            }
+            if (info.required.isEmpty() && info.optional.isEmpty()) {
+                lines.add("Установленные моды не зависят от него.");
+            }
+        } catch (Exception exception) {
+            lines.add("Не удалось проверить зависимости: " + message(exception));
+        }
         lines.add("Файл будет перемещён в autosync/removed.");
-        lines.add("Вернуть его можно вручную из этой папки.");
-        lines.add("При обновлении сборки мод может установиться заново.");
+        lines.add("Вернуть его можно в «Управление» → «Корзина».");
         ScreenUtil.setScreen(new ConfirmScreen(this, "Удаление файла", lines,
             "Удалить", "Назад",
             () -> remove(),
             () -> ScreenUtil.setScreen(this)));
+    }
+
+    private static String names(List<AnalysisResult.ModInfo> mods) {
+        StringBuilder text = new StringBuilder();
+        int limit = Math.min(5, mods.size());
+        for (int i = 0; i < limit; i++) {
+            if (text.length() > 0) {
+                text.append(", ");
+            }
+            text.append(displayName(mods.get(i)));
+        }
+        if (mods.size() > limit) {
+            text.append(" и ещё ").append(mods.size() - limit);
+        }
+        return text.toString();
+    }
+
+    private static String displayName(AnalysisResult.ModInfo mod) {
+        if (mod.name != null && !mod.name.trim().isEmpty()) {
+            return mod.name;
+        }
+        if (mod.modId != null && !mod.modId.trim().isEmpty()) {
+            return mod.modId;
+        }
+        return mod.file == null ? "мод" : mod.file;
     }
 
     private void remove() {

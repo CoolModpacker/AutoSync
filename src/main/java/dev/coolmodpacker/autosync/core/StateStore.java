@@ -42,6 +42,9 @@ public final class StateStore {
             if (state.installed == null) {
                 state.installed = new java.util.LinkedHashMap<>();
             }
+            if (state.removed == null) {
+                state.removed = new java.util.LinkedHashMap<>();
+            }
             return state;
         } catch (Exception exception) {
             Constants.LOGGER.warn("Не удалось прочитать состояние AutoSync, создаю новое", exception);

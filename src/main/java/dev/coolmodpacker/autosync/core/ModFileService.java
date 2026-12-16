@@ -3,9 +3,6 @@ package dev.coolmodpacker.autosync.core;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
@@ -77,31 +74,7 @@ public final class ModFileService {
     }
 
     public static Path remove(Path gameDir, State state, String name) throws IOException {
-        Path source = modFile(gameDir, name);
-        if (!Files.isRegularFile(source)) {
-            throw new IOException("Файл не найден: " + name);
-        }
-        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-        Path directory = StateStore.directory(gameDir).toAbsolutePath().normalize()
-            .resolve("removed").resolve(stamp);
-        Path target = directory.resolve("mods").resolve(name).normalize();
-        if (!target.startsWith(directory)) {
-            throw new IOException("Недопустимое имя файла: " + name);
-        }
-        Files.createDirectories(target.getParent());
-        Files.copy(source, target, StandardCopyOption.COPY_ATTRIBUTES);
-        Files.delete(source);
-        if (state != null && state.installed != null) {
-            String relative = "mods/" + name;
-            if (state.installed.remove(relative) != null) {
-                try {
-                    StateStore.save(gameDir, state);
-                } catch (IOException ignored) {
-                    // The file is already removed; a stale state entry is harmless.
-                }
-            }
-        }
-        return target;
+        return ModTrashService.remove(gameDir, state, name);
     }
 
     public static Path modFile(Path gameDir, String name) throws IOException {
