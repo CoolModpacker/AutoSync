@@ -153,6 +153,19 @@ public final class PackService {
         return result;
     }
 
+    /**
+     * Checks only the AutoSync update from {@code latest.json}. Unlike
+     * {@link #check(PlatformHelper, State)} this does not touch the pack
+     * registries, so it is safe to call from the title screen.
+     */
+    public static CheckResult checkSelfUpdate(PlatformHelper platform, State state) {
+        CheckResult result = new CheckResult();
+        result.currentModVersion = platform.getModVersion();
+        result.packStatus = CheckResult.Status.NO_SELECTED_PACK;
+        checkSelf(platform, state, result);
+        return result;
+    }
+
     private static void checkSelf(PlatformHelper platform, State state, CheckResult result) {
         try {
             String url = GitHubUrls.raw(SELF_REPO, SELF_BRANCH, SELF_PATH);

@@ -11,6 +11,7 @@ public final class State {
     public String selectedPack;
     public String selectedVariant;
     public String installedPackVersion;
+    public boolean firstRunShown;
     public Map<String, List<String>> ignored = new LinkedHashMap<>();
     public Map<String, InstalledFile> installed = new LinkedHashMap<>();
     public Map<String, RemovedFile> removed = new LinkedHashMap<>();
