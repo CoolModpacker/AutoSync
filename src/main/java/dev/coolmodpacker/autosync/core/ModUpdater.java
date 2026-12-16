@@ -126,13 +126,13 @@ public final class ModUpdater {
                 if (!samePath) {
                     InstalledFile existingNew = state.installed.get(newRelative);
                     InstalledFile source = previous != null ? previous : existingNew;
-                    if (source != null) {
-                        state.installed.put(newRelative,
-                            new InstalledFile(actualHash, update.modId, update.latestVersion, source.packId));
-                    }
-                } else if (previous != null) {
                     state.installed.put(newRelative,
-                        new InstalledFile(actualHash, update.modId, update.latestVersion, previous.packId));
+                        new InstalledFile(actualHash, update.modId, update.latestVersion,
+                            source == null ? null : source.packId));
+                } else {
+                    state.installed.put(newRelative,
+                        new InstalledFile(actualHash, update.modId, update.latestVersion,
+                            previous == null ? null : previous.packId));
                 }
                 changed++;
             } catch (Exception exception) {

@@ -174,44 +174,78 @@ public final class ModrinthClient {
         if (versions.size() == 0) {
             return null;
         }
-        JsonObject version = versions.get(0).getAsJsonObject();
-        Latest latest = new Latest();
-        latest.version = string(version, "version_number");
-        latest.projectId = string(version, "project_id");
-        if (latest.projectId == null || latest.projectId.trim().isEmpty()) {
-            latest.projectId = projectId;
+        return parseVersion(versions.get(0).getAsJsonObject(), projectId);
+    }
+
+    public static Latest versionById(String versionId) throws Exception {
+        if (versionId == null || versionId.trim().isEmpty()) {
+            return null;
         }
-        JsonArray files = version.getAsJsonArray("files");
-        if (files == null) {
-            return latest;
+        JsonObject version = Json.object(Http.getString(API + "/version/" + encode(versionId)));
+        return parseVersion(version, null);
+    }
+
+    public static SearchResult search(String query, String loader, String gameVersion,
+                                      String side, String sort, int limit, int offset)
+        throws Exception {
+        int pageSize = Math.max(1, Math.min(50, limit));
+        int pageOffset = Math.max(0, offset);
+        JsonArray facets = new JsonArray();
+        facets.add(facet("project_type:mod"));
+        String loaderName = loaderKey(loader);
+        if (loaderName != null) {
+            facets.add(facet("categories:" + loaderName));
         }
-        JsonObject chosen = null;
-        for (JsonElement element : files) {
+        if (gameVersion != null && !gameVersion.trim().isEmpty()
+            && !"any".equalsIgnoreCase(gameVersion.trim())) {
+            facets.add(facet("versions:" + gameVersion.trim()));
+        }
+        String sideName = side == null ? "" : side.trim().toLowerCase(Locale.ROOT);
+        if ("client".equals(sideName)) {
+            facets.add(sideFacet("client_side"));
+        } else if ("server".equals(sideName)) {
+            facets.add(sideFacet("server_side"));
+        } else if ("both".equals(sideName)) {
+            facets.add(facet("client_side:required"));
+            facets.add(facet("server_side:required"));
+        }
+        String index = sortKey(sort);
+        String url = API + "/search?query=" + encode(query == null ? "" : query.trim())
+            + "&limit=" + pageSize + "&offset=" + pageOffset
+            + "&index=" + encode(index)
+            + "&facets=" + encode(facets.toString());
+        JsonObject response = Json.object(Http.getString(url));
+        SearchResult result = new SearchResult();
+        result.limit = pageSize;
+        result.offset = pageOffset;
+        JsonElement total = response.get("total_hits");
+        result.total = total == null || total.isJsonNull() ? 0 : total.getAsInt();
+        JsonArray hits = response.getAsJsonArray("hits");
+        if (hits == null) {
+            return result;
+        }
+        for (JsonElement element : hits) {
             if (!element.isJsonObject()) {
                 continue;
             }
-            JsonObject file = element.getAsJsonObject();
-            if (file.has("primary") && file.get("primary").getAsBoolean()) {
-                chosen = file;
-                break;
+            JsonObject object = element.getAsJsonObject();
+            Hit hit = new Hit();
+            hit.projectId = string(object, "project_id");
+            hit.slug = string(object, "slug");
+            hit.title = string(object, "title");
+            hit.description = string(object, "description");
+            hit.author = string(object, "author");
+            hit.iconUrl = string(object, "icon_url");
+            hit.clientSide = string(object, "client_side");
+            hit.serverSide = string(object, "server_side");
+            hit.downloads = longValue(object, "downloads");
+            hit.follows = longValue(object, "follows");
+            hit.categories = stringList(object.getAsJsonArray("categories"));
+            if (hit.projectId != null && !hit.projectId.trim().isEmpty()) {
+                result.hits.add(hit);
             }
-            if (chosen == null) {
-                chosen = file;
-            }
         }
-        if (chosen == null) {
-            return latest;
-        }
-        latest.url = string(chosen, "url");
-        latest.fileName = string(chosen, "filename");
-        if (chosen.has("size")) {
-            latest.size = chosen.get("size").getAsLong();
-        }
-        JsonObject hashes = chosen.getAsJsonObject("hashes");
-        if (hashes != null) {
-            latest.sha512 = string(hashes, "sha512");
-        }
-        return latest;
+        return result;
     }
 
     /**
@@ -255,9 +289,20 @@ public final class ModrinthClient {
     public static Latest versionByHash(String sha512) throws Exception {
         String url = API + "/version_file/" + encode(sha512) + "?algorithm=sha512";
         JsonObject version = Json.object(Http.getString(url));
+        return parseVersion(version, null);
+    }
+
+    private static Latest parseVersion(JsonObject version, String fallbackProjectId) {
         Latest latest = new Latest();
         latest.version = string(version, "version_number");
         latest.projectId = string(version, "project_id");
+        if ((latest.projectId == null || latest.projectId.trim().isEmpty())
+            && fallbackProjectId != null && !fallbackProjectId.trim().isEmpty()) {
+            latest.projectId = fallbackProjectId;
+        }
+        latest.loaders = stringList(version.getAsJsonArray("loaders"));
+        latest.gameVersions = stringList(version.getAsJsonArray("game_versions"));
+        latest.dependencies = dependencies(version.getAsJsonArray("dependencies"));
         JsonArray files = version.getAsJsonArray("files");
         if (files == null) {
             return latest;
@@ -291,6 +336,91 @@ public final class ModrinthClient {
         return latest;
     }
 
+    private static List<VersionDependency> dependencies(JsonArray array) {
+        List<VersionDependency> dependencies = new ArrayList<>();
+        if (array == null) {
+            return dependencies;
+        }
+        for (JsonElement element : array) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject object = element.getAsJsonObject();
+            VersionDependency dependency = new VersionDependency();
+            dependency.projectId = string(object, "project_id");
+            dependency.versionId = string(object, "version_id");
+            dependency.fileName = string(object, "file_name");
+            dependency.type = string(object, "dependency_type");
+            if (dependency.projectId != null || dependency.versionId != null) {
+                dependencies.add(dependency);
+            }
+        }
+        return dependencies;
+    }
+
+    private static JsonArray facet(String value) {
+        JsonArray group = new JsonArray();
+        group.add(value);
+        return group;
+    }
+
+    private static JsonArray sideFacet(String key) {
+        JsonArray group = new JsonArray();
+        group.add(key + ":required");
+        group.add(key + ":optional");
+        return group;
+    }
+
+    private static String loaderKey(String loader) {
+        if (loader == null) {
+            return null;
+        }
+        String value = loader.trim().toLowerCase(Locale.ROOT);
+        if (value.isEmpty() || "any".equals(value) || "любой".equals(value)) {
+            return null;
+        }
+        if (value.contains("neo")) {
+            return "neoforge";
+        }
+        if (value.contains("fabric") || value.contains("quilt")) {
+            return "fabric";
+        }
+        if (value.contains("forge")) {
+            return "forge";
+        }
+        return value;
+    }
+
+    private static String sortKey(String sort) {
+        if (sort == null) {
+            return "relevance";
+        }
+        String value = sort.trim().toLowerCase(Locale.ROOT);
+        if ("downloads".equals(value) || "follows".equals(value)
+            || "newest".equals(value) || "updated".equals(value)) {
+            return value;
+        }
+        return "relevance";
+    }
+
+    private static List<String> stringList(JsonArray array) {
+        List<String> values = new ArrayList<>();
+        if (array == null) {
+            return values;
+        }
+        for (JsonElement element : array) {
+            if (element != null && !element.isJsonNull()) {
+                values.add(element.getAsString());
+            }
+        }
+        return values;
+    }
+
+    private static long longValue(JsonObject object, String key) {
+        JsonElement element = object == null ? null : object.get(key);
+        return element == null || element.isJsonNull() ? 0L : element.getAsLong();
+    }
+
     private static String encode(String value) {
         return dev.coolmodpacker.autosync.core.Urls.encode(value);
     }
@@ -315,6 +445,37 @@ public final class ModrinthClient {
         public String sha512;
         public Long size;
         public String projectId;
+        public List<String> loaders = new ArrayList<>();
+        public List<String> gameVersions = new ArrayList<>();
+        public List<VersionDependency> dependencies = new ArrayList<>();
+    }
+
+    public static final class VersionDependency {
+        public String projectId;
+        public String versionId;
+        public String fileName;
+        public String type;
+    }
+
+    public static final class Hit {
+        public String projectId;
+        public String slug;
+        public String title;
+        public String description;
+        public String author;
+        public String iconUrl;
+        public String clientSide;
+        public String serverSide;
+        public long downloads;
+        public long follows;
+        public List<String> categories = new ArrayList<>();
+    }
+
+    public static final class SearchResult {
+        public int total;
+        public int offset;
+        public int limit;
+        public final List<Hit> hits = new ArrayList<>();
     }
 
     private static final class JsonParserHelper {
