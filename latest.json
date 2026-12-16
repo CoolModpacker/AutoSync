@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "assets": {
     "neoforge-1.21.1": {
-      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.5.0/autosync-neoforge-1.21.1-1.5.0.jar",
-      "sha512": "e5c4a2884a84b91a19417a980d55fab3f6627d90989fb36e832c4a59fd0be81396d9eb3f83dddea715dc0d7d123eda3c305f345cb7b4440c220f97e19b0824b6",
-      "size": 467303
+      "url": "https://github.com/CoolModpacker/AutoSync/releases/download/v1.5.1/autosync-neoforge-1.21.1-1.5.1.jar",
+      "sha512": "7bc16abe73711f03ab6f66a5dedd62dbb6031bda791f66304764c5cfdb9a196fb3c523da5d01aaad00db58ea68cb2a88778b22cca98a85a5faf8a4139b8c50d5",
+      "size": 469963
     }
   }
 }
