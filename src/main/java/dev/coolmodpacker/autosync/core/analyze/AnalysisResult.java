@@ -18,6 +18,8 @@ public final class AnalysisResult {
     public List<ModInfo> mods = new ArrayList<>();
     public List<Issue> issues = new ArrayList<>();
     public List<UpdateInfo> updates = new ArrayList<>();
+    public List<MissingDependency> missingDependencies = new ArrayList<>();
+    public List<Risk> risks = new ArrayList<>();
     public Stats stats = new Stats();
     public Map<String, String> projectIds = new LinkedHashMap<>();
 
@@ -53,6 +55,7 @@ public final class AnalysisResult {
         public int missingDependencies;
         public int conflicts;
         public int updateable;
+        public int risks;
     }
 
     public static final class ModInfo {
@@ -105,5 +108,20 @@ public final class AnalysisResult {
         public String projectId;
         public String localFile;
         public String error;
+    }
+
+    public static final class MissingDependency {
+        public String modId;
+        public String versionRange;
+        public String requiredBy;
+        public String file;
+        public String side;
+    }
+
+    public static final class Risk {
+        public String severity;
+        public String type;
+        public String message;
+        public String file;
     }
 }

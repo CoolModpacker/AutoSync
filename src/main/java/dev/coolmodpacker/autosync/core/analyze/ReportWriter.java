@@ -62,6 +62,7 @@ public final class ReportWriter {
             .append("</td></tr><tr><th>Одинаковые файлы</th><td>").append(result.stats.duplicateFiles)
             .append("</td></tr><tr><th>Нет зависимостей</th><td>").append(result.stats.missingDependencies)
             .append("</td></tr><tr><th>Конфликты</th><td>").append(result.stats.conflicts)
+            .append("</td></tr><tr><th>Риски</th><td>").append(result.stats.risks)
             .append("</td></tr></table>");
 
         html.append("<h2>Проблемы</h2>");

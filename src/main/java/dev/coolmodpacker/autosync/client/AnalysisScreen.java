@@ -11,6 +11,7 @@ import dev.coolmodpacker.autosync.core.analyze.AnalysisResult;
 import dev.coolmodpacker.autosync.core.analyze.Analyzer;
 import dev.coolmodpacker.autosync.core.analyze.ModrinthClient;
 import dev.coolmodpacker.autosync.core.analyze.ReportWriter;
+import dev.coolmodpacker.autosync.core.analyze.RiskScanner;
 import dev.coolmodpacker.autosync.platform.PlatformHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -76,6 +77,13 @@ public class AnalysisScreen extends BaseScreen {
         addRenderableWidget(Buttons.builder(UiText.literal("Публикации"), button ->
             ScreenUtil.setScreen(new PublicationsScreen(this, this.state)))
             .bounds(thirdLeft + thirdWidth + gap, y + 48, thirdWidth, 20).build());
+
+        int riskWidth = Math.min(200, this.width - 40);
+        Button risk = Buttons.builder(UiText.literal("Риск-скан"), button -> riskScan())
+            .tooltip(UiText.literal("Проверить jar на опасные файлы и вызовы"))
+            .bounds(this.width / 2 - riskWidth / 2, y + 72, riskWidth, 20).build();
+        risk.active = this.result != null && !this.busy;
+        addRenderableWidget(risk);
 
         addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
@@ -170,6 +178,52 @@ public class AnalysisScreen extends BaseScreen {
         thread.start();
     }
 
+    private void riskScan() {
+        if (this.result == null || this.busy) {
+            return;
+        }
+        this.busy = true;
+        this.status = "Риск-скан jar...";
+        this.rebuild();
+        AnalysisResult captured = this.result;
+        Path gameDir = PlatformHelper.getInstance().getGameDir();
+        Thread thread = new Thread(() -> {
+            try {
+                RiskScanner.scan(gameDir, captured, new ProgressListener() {
+                    @Override
+                    public void update(String message, long done, long total) {
+                        AnalysisScreen.this.status = message;
+                    }
+                });
+                int risks = captured.risks.size();
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft != null) {
+                    minecraft.execute(() -> {
+                        this.busy = false;
+                        this.status = "Риск-скан: найдено " + risks
+                            + (risks == 0 ? " • подозрений нет" : " • подробности в отчёте");
+                        if (ScreenUtil.currentScreen() == this) {
+                            this.rebuild();
+                        }
+                    });
+                }
+            } catch (Exception exception) {
+                Minecraft minecraft = Minecraft.getInstance();
+                if (minecraft != null) {
+                    minecraft.execute(() -> {
+                        this.busy = false;
+                        this.status = "Ошибка риск-скана: " + message(exception);
+                        if (ScreenUtil.currentScreen() == this) {
+                            this.rebuild();
+                        }
+                    });
+                }
+            }
+        }, "AutoSync-risk-scan");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     private void writeReport(boolean html) {
         if (this.result == null || this.busy) {
             return;
@@ -214,7 +268,9 @@ public class AnalysisScreen extends BaseScreen {
             graphics.centeredText(this.font, UiText.shortText(summary, 78),
                 this.width / 2, 132, 0xFFE0E0E0);
             String issues = "Ошибки: " + this.result.count("error") + " • предупреждения: "
-                + this.result.count("warn") + " • обновления: " + this.result.stats.updateable;
+                + this.result.count("warn")
+                + (this.result.stats.risks > 0 ? " • риски: " + this.result.stats.risks : "")
+                + " • обновления: " + this.result.stats.updateable;
             graphics.centeredText(this.font, UiText.shortText(issues, 78),
                 this.width / 2, 144, 0xFFFFAA);
             int y = 164;

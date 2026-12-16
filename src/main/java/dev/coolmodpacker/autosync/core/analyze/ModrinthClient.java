@@ -177,6 +177,10 @@ public final class ModrinthClient {
         JsonObject version = versions.get(0).getAsJsonObject();
         Latest latest = new Latest();
         latest.version = string(version, "version_number");
+        latest.projectId = string(version, "project_id");
+        if (latest.projectId == null || latest.projectId.trim().isEmpty()) {
+            latest.projectId = projectId;
+        }
         JsonArray files = version.getAsJsonArray("files");
         if (files == null) {
             return latest;
@@ -208,6 +212,44 @@ public final class ModrinthClient {
             latest.sha512 = string(hashes, "sha512");
         }
         return latest;
+    }
+
+    /**
+     * Finds a project by mod id or name. Used for dependencies whose id is
+     * not a Modrinth slug, for example a display name written in mods.toml.
+     */
+    public static String searchProject(String query, String loader, String gameVersion) throws Exception {
+        if (query == null || query.trim().isEmpty()) {
+            return null;
+        }
+        String loaderName = loader == null ? "" : loader.toLowerCase(Locale.ROOT);
+        String facets = "[[\"project_type:mod\"],[\"categories:" + loaderName + "\"],"
+            + "[\"versions:" + gameVersion + "\"]]";
+        String url = API + "/search?query=" + encode(query) + "&limit=5&facets=" + encode(facets);
+        JsonObject response = Json.object(Http.getString(url));
+        JsonArray hits = response.getAsJsonArray("hits");
+        if (hits == null || hits.size() == 0) {
+            return null;
+        }
+        String first = null;
+        for (JsonElement element : hits) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject hit = element.getAsJsonObject();
+            String projectId = string(hit, "project_id");
+            String slug = string(hit, "slug");
+            if (projectId == null) {
+                continue;
+            }
+            if (first == null) {
+                first = projectId;
+            }
+            if (slug != null && slug.equalsIgnoreCase(query)) {
+                return projectId;
+            }
+        }
+        return first;
     }
 
     public static Latest versionByHash(String sha512) throws Exception {

@@ -164,33 +164,46 @@ public class AutoSyncScreen extends BaseScreen {
     private void buildBottomButtons() {
         int bottom = this.height - 28;
         int gap = 4;
-        int width = Math.min(190, (this.width - 30 - gap * 2) / 3);
-        int total = width * 3 + gap * 2;
+        int width = Math.min(150, (this.width - 30 - gap * 3) / 4);
+        int total = width * 4 + gap * 3;
         int left = this.width / 2 - total / 2;
-        int middle = left + width + gap;
-        int right = middle + width + gap;
+        int second = left + width + gap;
+        int third = second + width + gap;
+        int fourth = third + width + gap;
         int row1 = bottom - 24;
 
-        addRenderableWidget(Buttons.builder(UiText.literal("Обновить моды"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Обновить"), button ->
             ScreenUtil.setScreen(new ModUpdatesScreen(this, this.state)))
+            .tooltip(UiText.literal("Обновления установленных модов"))
             .bounds(left, row1, width, 20).build());
-        addRenderableWidget(Buttons.builder(UiText.literal("Список модов"), button ->
+        addRenderableWidget(Buttons.builder(UiText.literal("Зависимости"), button ->
+            ScreenUtil.setScreen(new DependenciesScreen(this, this.state)))
+            .tooltip(UiText.literal("Найти и установить недостающие зависимости"))
+            .bounds(second, row1, width, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Список"), button ->
             ScreenUtil.setScreen(new ModListScreen(this, this.state)))
-            .bounds(middle, row1, width, 20).build());
-        addRenderableWidget(Buttons.builder(UiText.literal("Проверить снова"), button -> {
+            .tooltip(UiText.literal("Список файлов mods"))
+            .bounds(third, row1, width, 20).build());
+        addRenderableWidget(Buttons.builder(UiText.literal("Проверить"), button -> {
             this.checked = false;
             this.checking = false;
             this.result = null;
             this.localError = null;
             this.rebuild();
-        }).bounds(right, row1, width, 20).build());
+        }).tooltip(UiText.literal("Проверить обновления AutoSync и сборки"))
+            .bounds(fourth, row1, width, 20).build());
+
+        int bottomWidth = Math.min(190, (this.width - 30 - gap * 2) / 3);
+        int bottomTotal = bottomWidth * 3 + gap * 2;
+        int bottomLeft = this.width / 2 - bottomTotal / 2;
         addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
-            .bounds(left, bottom, width, 20).build());
+            .bounds(bottomLeft, bottom, bottomWidth, 20).build());
         addRenderableWidget(Buttons.builder(UiText.literal(this.state.selectedPack == null
             ? "Установить сборку" : "Сменить сборку"), button ->
             ScreenUtil.setScreen(new PackSelectScreen(this, this.state)))
-            .bounds(middle, bottom, width * 2 + gap, 20).build());
+            .bounds(bottomLeft + bottomWidth + gap, bottom,
+                bottomWidth * 2 + gap, 20).build());
     }
 
     private void addUpdateButtons(int y, Runnable onUpdate, Runnable onIgnore) {

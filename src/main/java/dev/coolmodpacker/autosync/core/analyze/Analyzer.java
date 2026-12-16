@@ -376,6 +376,7 @@ public final class Analyzer {
 
     private static void checkDependencies(AnalysisResult result) {
         Set<String> found = new LinkedHashSet<>();
+        Set<String> missingSeen = new HashSet<>();
         for (AnalysisResult.ModInfo mod : result.mods) {
             if (mod.modId != null) {
                 found.add(mod.modId.toLowerCase(Locale.ROOT));
@@ -390,12 +391,23 @@ public final class Analyzer {
                     continue;
                 }
                 if (!found.contains(dependency.modId.toLowerCase(Locale.ROOT)) && dependency.mandatory) {
-                    result.stats.missingDependencies++;
-                    result.issues.add(new AnalysisResult.Issue("warn", "missing-dependency",
-                        "Не найдена зависимость " + dependency.modId
-                            + (dependency.versionRange == null ? "" : " " + dependency.versionRange)
-                            + " для " + mod.name,
-                        mod.file));
+                    String key = dependency.modId.toLowerCase(Locale.ROOT) + "|"
+                        + (mod.file == null ? "" : mod.file);
+                    if (missingSeen.add(key)) {
+                        result.stats.missingDependencies++;
+                        result.issues.add(new AnalysisResult.Issue("warn", "missing-dependency",
+                            "Не найдена зависимость " + dependency.modId
+                                + (dependency.versionRange == null ? "" : " " + dependency.versionRange)
+                                + " для " + mod.name,
+                            mod.file));
+                        AnalysisResult.MissingDependency missing = new AnalysisResult.MissingDependency();
+                        missing.modId = dependency.modId;
+                        missing.versionRange = dependency.versionRange;
+                        missing.requiredBy = mod.name == null ? mod.modId : mod.name;
+                        missing.file = mod.file;
+                        missing.side = dependency.side;
+                        result.missingDependencies.add(missing);
+                    }
                 }
             }
             for (AnalysisResult.Dependency conflict : mod.breaks) {
