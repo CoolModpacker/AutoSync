@@ -58,7 +58,13 @@ public final class Http {
 
     public static Response request(String method, String url, String body, Map<String, String> headers)
         throws IOException, InterruptedException {
-        HttpURLConnection connection = open(url, method, body, headers);
+        return request(method, url, body, headers, CONNECT_TIMEOUT_MS, 60_000);
+    }
+
+    public static Response request(String method, String url, String body, Map<String, String> headers,
+                                   int connectTimeoutMs, int readTimeoutMs)
+        throws IOException, InterruptedException {
+        HttpURLConnection connection = open(url, method, body, headers, connectTimeoutMs, readTimeoutMs);
         try {
             int status = connection.getResponseCode();
             InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
@@ -130,6 +136,12 @@ public final class Http {
 
     private static HttpURLConnection open(String url, String method, String body, Map<String, String> headers)
         throws IOException {
+        return open(url, method, body, headers, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+    }
+
+    private static HttpURLConnection open(String url, String method, String body,
+                                           Map<String, String> headers, int connectTimeoutMs,
+                                           int readTimeoutMs) throws IOException {
         URL current = target(url);
         String currentMethod = method;
         String currentBody = body;
@@ -137,8 +149,8 @@ public final class Http {
         int redirects = 0;
         while (true) {
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.setConnectTimeout(connectTimeoutMs);
+            connection.setReadTimeout(readTimeoutMs);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", USER_AGENT);

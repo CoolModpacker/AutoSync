@@ -31,15 +31,47 @@ public final class GitHubPublishService {
     }
 
     public static String login(String token) throws IOException, InterruptedException {
-        Http.Response response = request(token, "GET", "/user", null);
-        check(response, "Не удалось проверить токен GitHub");
-        return Json.object(response.body()).get("login").getAsString();
+        if (token == null || token.trim().isEmpty()) {
+            throw new IOException("Введите GitHub token. Без него нельзя открыть PR.");
+        }
+        Http.Response response = request(token, "GET", "/user", null, 15_000, 30_000);
+        check(response, "Не удалось проверить токен GitHub. Проверьте срок действия и права токена");
+        try {
+            JsonObject json = Json.object(response.body());
+            String login = json.get("login") == null || json.get("login").isJsonNull()
+                ? "" : json.get("login").getAsString();
+            if (login.trim().isEmpty()) {
+                throw new IOException("GitHub не вернул имя пользователя для токена");
+            }
+            return login;
+        } catch (IOException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new IOException("GitHub вернул некорректный ответ при проверке токена");
+        }
     }
 
     public static Result publish(String token, PublishService.Publication publication,
                                  String title, String body, Progress progress)
         throws IOException, InterruptedException {
         String login = login(token);
+        return publish(token, login, publication, title, body, progress);
+    }
+
+    /**
+     * Sends the publication using an already verified login. The caller
+     * performs {@link #login(String)} before modifying local pack files, so a
+     * bad token never leaves a half-written pack behind.
+     */
+    public static Result publish(String token, String login, PublishService.Publication publication,
+                                 String title, String body, Progress progress)
+        throws IOException, InterruptedException {
+        if (login == null || login.trim().isEmpty()) {
+            throw new IOException("Не выполнен вход в GitHub");
+        }
+        if (publication == null || publication.files == null || publication.files.isEmpty()) {
+            throw new IOException("В публикации нет файлов");
+        }
         if (progress != null) {
             progress.update("GitHub: " + login, 0);
         }
@@ -172,24 +204,55 @@ public final class GitHubPublishService {
 
     private static Http.Response request(String token, String method, String path, String body)
         throws IOException, InterruptedException {
+        return request(token, method, path, body, 15_000, 60_000);
+    }
+
+    private static Http.Response request(String token, String method, String path, String body,
+                                         int connectTimeoutMs, int readTimeoutMs)
+        throws IOException, InterruptedException {
+        if (token == null || token.trim().isEmpty()) {
+            throw new IOException("Введите GitHub token. Без него нельзя открыть PR.");
+        }
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Accept", "application/vnd.github+json");
-        headers.put("Authorization", "Bearer " + token);
+        headers.put("Authorization", "Bearer " + token.trim());
         headers.put("X-GitHub-Api-Version", "2022-11-28");
         if (body != null) {
             headers.put("Content-Type", "application/json");
         }
         String url = path.startsWith("http") ? path : API + path;
-        return Http.request(method, url, body, headers);
+        return Http.request(method, url, body, headers, connectTimeoutMs, readTimeoutMs);
     }
 
     private static void check(Http.Response response, String message) throws IOException {
         if (response.status() < 200 || response.status() >= 300) {
             String detail = response.body();
+            String apiMessage = null;
+            try {
+                JsonObject json = Json.object(response.body());
+                if (json.get("message") != null && !json.get("message").isJsonNull()) {
+                    apiMessage = json.get("message").getAsString();
+                }
+            } catch (Exception ignored) {
+                // Not a JSON error body.
+            }
+            if (apiMessage != null && !apiMessage.trim().isEmpty()) {
+                detail = apiMessage.trim();
+            }
             if (detail != null && detail.length() > 300) {
                 detail = detail.substring(0, 300);
             }
-            throw new IOException(message + " (HTTP " + response.status() + "): " + detail);
+            String hint = "";
+            if (response.status() == 401) {
+                hint = ". Токен недействителен или истёк";
+            } else if (response.status() == 403 && detail != null
+                && detail.toLowerCase(java.util.Locale.ROOT).contains("rate limit")) {
+                hint = ". Превышен лимит запросов GitHub, попробуйте позже";
+            } else if (response.status() == 403) {
+                hint = ". Токену не хватает прав (нужны public_repo или Contents/Pull requests для CommunityPacks)";
+            }
+            throw new IOException(message + " (HTTP " + response.status() + ")" + hint
+                + (detail == null || detail.trim().isEmpty() ? "" : ": " + detail.trim()));
         }
     }
 

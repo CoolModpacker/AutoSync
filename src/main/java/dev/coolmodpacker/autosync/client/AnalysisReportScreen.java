@@ -1,6 +1,7 @@
 package dev.coolmodpacker.autosync.client;
 
 import dev.coolmodpacker.autosync.core.analyze.AnalysisResult;
+import dev.coolmodpacker.autosync.core.analyze.DependencyGraph;
 import dev.coolmodpacker.autosync.core.analyze.DependencyTree;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,9 +60,22 @@ public class AnalysisReportScreen extends BaseScreen {
         }).bounds(bottomLeft + bottomWidth + 4, bottom, bottomWidth, 20).build();
         next.active = this.page + 1 < pages;
         addRenderableWidget(next);
-        addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
-            ScreenUtil.setScreen(this.parent))
-            .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
+        if ("Дерево".equals(this.tab)) {
+            int actionGap = 4;
+            int actionW = Math.min(150, (this.width - 30 - actionGap) / 2);
+            int actionLeft = this.width / 2 - actionW - actionGap / 2;
+            addRenderableWidget(Buttons.builder(
+                    UiText.literal(UiText.fit(this.font, "Открыть дерево", actionW - 8)),
+                    button -> ScreenUtil.setScreen(new DependencyTreeScreen(this, this.result)))
+                .bounds(actionLeft, bottom - 24, actionW, 20).build());
+            addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
+                ScreenUtil.setScreen(this.parent))
+                .bounds(actionLeft + actionW + actionGap, bottom - 24, actionW, 20).build());
+        } else {
+            addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
+                ScreenUtil.setScreen(this.parent))
+                .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
+        }
     }
 
     private void addTab(String name, int left, int width, int gap, int index) {
@@ -94,7 +108,7 @@ public class AnalysisReportScreen extends BaseScreen {
         if (lines.isEmpty()) {
             graphics.centeredText(this.font, "Нет данных", this.width / 2, 70, 0xFFAAAAAA);
         }
-        if (("Моды".equals(this.tab) || "Дерево".equals(this.tab)) && !lines.isEmpty()) {
+        if ("Моды".equals(this.tab) && !lines.isEmpty()) {
             graphics.centeredText(this.font,
                 "Нажмите на мод, чтобы открыть карточку",
                 this.width / 2, this.height - 70, 0xFF888888);
@@ -164,7 +178,7 @@ public class AnalysisReportScreen extends BaseScreen {
                 }
                 break;
             case "Дерево":
-                treeLines(lines);
+                graphSummaryLines(lines);
                 break;
             case "Обновления":
                 for (AnalysisResult.UpdateInfo update : this.result.updates) {
@@ -188,47 +202,33 @@ public class AnalysisReportScreen extends BaseScreen {
         return lines;
     }
 
-    private void treeLines(List<Line> lines) {
-        if (this.tree.roots.isEmpty()) {
-            lines.add(new Line("Связей между установленными модами нет", null, 0xFFAAAAAA));
-        }
-        for (DependencyTree.Node root : this.tree.roots) {
-            addNode(lines, root, 0);
-        }
-        if (!this.tree.orphans.isEmpty()) {
-            lines.add(new Line("", null, 0xFFAAAAAA));
-            lines.add(new Line("Одиночки без связей: " + this.tree.orphans.size(),
-                null, 0xFFFFDD88));
-            for (AnalysisResult.ModInfo orphan : this.tree.orphans) {
-                lines.add(new Line("  - " + DependencyTree.displayName(orphan)
-                    + " [" + text(orphan.modId) + "]", orphan, 0xFFCCCCCC));
+    private void graphSummaryLines(List<Line> lines) {
+        DependencyGraph graph = DependencyGraph.build(this.result);
+        int conflicts = 0;
+        for (DependencyGraph.Edge edge : graph.edges()) {
+            if (edge.type == DependencyGraph.EdgeType.CONFLICT) {
+                conflicts++;
             }
         }
-    }
-
-    private void addNode(List<Line> lines, DependencyTree.Node node, int depth) {
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < depth; i++) {
-            builder.append("  ");
-        }
-        if (depth > 0) {
-            builder.append("- ");
-        }
-        builder.append(DependencyTree.displayName(node.mod));
-        builder.append(" [").append(text(node.mod.modId)).append(']');
-        if (node.optional) {
-            builder.append(" | опционально");
-        }
-        if (node.reference) {
-            builder.append(node.cycle ? " | цикл" : " | общий узел");
-        }
-        int color = node.cycle ? 0xFFFFAA55
-            : node.reference ? 0xFF888888
-            : depth == 0 ? 0xFFFFFFFF : 0xFFDDDDDD;
-        lines.add(new Line(builder.toString(), node.mod, color));
-        for (DependencyTree.Node child : node.children) {
-            addNode(lines, child, depth + 1);
-        }
+        int missing = graph.missingNodes().size();
+        lines.add(new Line("Модов: " + graph.installedNodes().size()
+            + " • узлов: " + graph.nodes().size()
+            + " • связей: " + graph.edges().size(), null, 0xFFFFFFFF));
+        lines.add(new Line("Обязательных связей: " + graph.requiredEdges()
+            + " • опциональных: " + graph.optionalEdges()
+            + " • конфликтов: " + conflicts, null, 0xFFDDDDDD));
+        lines.add(new Line("Корней леса: " + graph.forestRoots().size()
+            + " • общих узлов: " + graph.sharedCount()
+            + " • тем: " + graph.topics().size(), null, 0xFFDDDDDD));
+        lines.add(new Line("Отсутствующих зависимостей: " + missing
+            + " • проблем: " + graph.problemCount(), null,
+            missing > 0 || graph.problemCount() > 0 ? 0xFFFFCC77 : 0x55FF55));
+        lines.add(new Line("Отсутствующие зависимости не устанавливаются из AM.",
+            null, 0xFFAAAAAA));
+        lines.add(new Line("Для установки используйте UPD → «Зависимости».",
+            null, 0xFFAAAAAA));
+        lines.add(new Line("Дерево, схема и список открываются кнопкой ниже.",
+            null, 0xFFAAAAAA));
     }
 
     private int color(String severity) {

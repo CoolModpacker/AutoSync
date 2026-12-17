@@ -76,4 +76,15 @@ public class NeoForgePlatformHelper implements PlatformHelper {
         var file = ModList.get().getModFileById(Constants.MOD_ID);
         return file == null ? null : file.getFile().getFilePath();
     }
+
+    @Override
+    public String getLoaderVersion() {
+        try {
+            return ModList.get().getModContainerById("neoforge")
+                .map(container -> container.getModInfo().getVersion().toString())
+                .orElse("");
+        } catch (Exception exception) {
+            return "";
+        }
+    }
 }

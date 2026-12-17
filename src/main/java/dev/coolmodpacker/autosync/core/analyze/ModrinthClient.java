@@ -67,6 +67,11 @@ public final class ModrinthClient {
                     i + 1, mods.size());
             }
             if (mod.modId == null || mod.modId.trim().isEmpty()) {
+                addUpdateError(result, mod, "в jar не указан modId");
+                continue;
+            }
+            if (mod.version == null || mod.version.trim().isEmpty()) {
+                addUpdateError(result, mod, "в jar не указана версия мода");
                 continue;
             }
             try {
@@ -79,6 +84,10 @@ public final class ModrinthClient {
                 }
                 Latest latest = latest(projectId, loader, gameVersion);
                 if (latest == null) {
+                    addUpdateError(result, mod, "нет версии для "
+                        + (loader == null || loader.trim().isEmpty() ? "загрузчика" : loader.trim())
+                        + " " + (gameVersion == null || gameVersion.trim().isEmpty()
+                            ? "" : gameVersion.trim()));
                     pause();
                     continue;
                 }
@@ -100,19 +109,26 @@ public final class ModrinthClient {
             } catch (Exception exception) {
                 String message = exception.getMessage();
                 if (message != null && message.contains("HTTP 404")) {
+                    addUpdateError(result, mod, "не найден на Modrinth (HTTP 404)");
                     pause();
                     continue;
                 }
-                AnalysisResult.UpdateInfo update = new AnalysisResult.UpdateInfo();
-                update.modId = mod.modId;
-                update.currentVersion = mod.version;
-                update.projectId = mod.modId;
-                update.localFile = mod.file;
-                update.error = message == null ? exception.getClass().getSimpleName() : message;
-                result.updates.add(update);
+                addUpdateError(result, mod,
+                    message == null ? exception.getClass().getSimpleName() : message);
             }
             pause();
         }
+    }
+
+    private static void addUpdateError(AnalysisResult result, AnalysisResult.ModInfo mod,
+                                       String reason) {
+        AnalysisResult.UpdateInfo update = new AnalysisResult.UpdateInfo();
+        update.modId = mod.modId;
+        update.currentVersion = mod.version;
+        update.projectId = mod.modId;
+        update.localFile = mod.file;
+        update.error = reason;
+        result.updates.add(update);
     }
 
     /**
@@ -175,6 +191,23 @@ public final class ModrinthClient {
             return null;
         }
         return parseVersion(versions.get(0).getAsJsonObject(), projectId);
+    }
+
+    public static Project project(String projectId) throws Exception {
+        if (projectId == null || projectId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Не указан ID проекта Modrinth");
+        }
+        JsonObject object = Json.object(Http.getString(API + "/project/" + encode(projectId.trim())));
+        Project project = new Project();
+        project.id = string(object, "id");
+        project.slug = string(object, "slug");
+        project.title = string(object, "title");
+        project.description = string(object, "description");
+        project.downloads = longValue(object, "downloads");
+        if (project.id == null || project.id.trim().isEmpty()) {
+            project.id = projectId.trim();
+        }
+        return project;
     }
 
     public static Latest versionById(String versionId) throws Exception {
@@ -294,6 +327,7 @@ public final class ModrinthClient {
 
     private static Latest parseVersion(JsonObject version, String fallbackProjectId) {
         Latest latest = new Latest();
+        latest.versionId = string(version, "id");
         latest.version = string(version, "version_number");
         latest.projectId = string(version, "project_id");
         if ((latest.projectId == null || latest.projectId.trim().isEmpty())
@@ -331,6 +365,7 @@ public final class ModrinthClient {
         }
         JsonObject hashes = chosen.getAsJsonObject("hashes");
         if (hashes != null) {
+            latest.sha1 = string(hashes, "sha1");
             latest.sha512 = string(hashes, "sha512");
         }
         return latest;
@@ -439,15 +474,25 @@ public final class ModrinthClient {
     }
 
     public static final class Latest {
+        public String versionId;
         public String version;
         public String url;
         public String fileName;
+        public String sha1;
         public String sha512;
         public Long size;
         public String projectId;
         public List<String> loaders = new ArrayList<>();
         public List<String> gameVersions = new ArrayList<>();
         public List<VersionDependency> dependencies = new ArrayList<>();
+    }
+
+    public static final class Project {
+        public String id;
+        public String slug;
+        public String title;
+        public String description;
+        public long downloads;
     }
 
     public static final class VersionDependency {

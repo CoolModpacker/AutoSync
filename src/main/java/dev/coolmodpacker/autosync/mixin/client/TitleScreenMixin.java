@@ -89,7 +89,6 @@ public abstract class TitleScreenMixin extends Screen {
             .build();
         this.addRenderableWidget(packs);
 
-        AutoSyncClient.maybePromptFirstRun(this);
         AutoSyncClient.maybeOfferSelfUpdate(this);
         Constants.LOGGER.debug("Кнопка AutoSync добавлена в главное меню");
     }

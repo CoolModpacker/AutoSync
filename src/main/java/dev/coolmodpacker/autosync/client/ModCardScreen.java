@@ -19,15 +19,22 @@ public class ModCardScreen extends BaseScreen {
     private final AnalysisResult result;
     private final DependencyTree tree;
     private final AnalysisResult.ModInfo mod;
+    private final DependencyTreeScreen treeScreen;
     private int page;
 
     public ModCardScreen(Screen parent, AnalysisResult result, DependencyTree tree,
                          AnalysisResult.ModInfo mod) {
+        this(parent, result, tree, mod, null);
+    }
+
+    public ModCardScreen(Screen parent, AnalysisResult result, DependencyTree tree,
+                         AnalysisResult.ModInfo mod, DependencyTreeScreen treeScreen) {
         super(UiText.literal("Карточка мода"));
         this.parent = parent;
         this.result = result;
         this.tree = tree;
         this.mod = mod;
+        this.treeScreen = treeScreen;
     }
 
     @Override
@@ -52,9 +59,26 @@ public class ModCardScreen extends BaseScreen {
         }).bounds(left + width + 4, bottom, width, 20).build();
         next.active = this.page + 1 < pages;
         addRenderableWidget(next);
-        addRenderableWidget(Buttons.builder(UiText.literal("Назад"), button ->
+        int gap = 4;
+        int actionW = Math.min(140, (this.width - 40 - gap) / 2);
+        int actionLeft = this.width / 2 - actionW - gap / 2;
+        addRenderableWidget(Buttons.builder(
+                UiText.literal(UiText.fit(this.font, "Назад", actionW - 8)), button ->
             ScreenUtil.setScreen(this.parent))
-            .bounds(this.width / 2 - 70, bottom - 24, 140, 20).build());
+            .bounds(actionLeft, bottom - 24, actionW, 20).build());
+        addRenderableWidget(Buttons.builder(
+                UiText.literal(UiText.fit(this.font, "Показать в дереве", actionW - 8)),
+                button -> showInTree())
+            .bounds(actionLeft + actionW + gap, bottom - 24, actionW, 20).build());
+    }
+
+    private void showInTree() {
+        DependencyTreeScreen target = this.treeScreen;
+        if (target == null) {
+            target = new DependencyTreeScreen(this.parent, this.result);
+        }
+        ScreenUtil.setScreen(target);
+        target.focusMod(this.mod);
     }
 
     @Override
@@ -79,7 +103,7 @@ public class ModCardScreen extends BaseScreen {
         int pages = pages();
         if (pages > 1) {
             graphics.centeredText(this.font, "Страница " + (this.page + 1) + " из " + pages,
-                this.width / 2, this.height - 58, 0xFFAAAAAA);
+                this.width / 2, this.height - 66, 0xFFAAAAAA);
         }
     }
 

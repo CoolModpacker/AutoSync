@@ -101,9 +101,23 @@ public class AnalysisScreen extends BaseScreen {
         history.active = !this.busy;
         addRenderableWidget(history);
 
+        int bottomGap = 4;
+        int bottomWidth = Math.min(150, (this.width - 30 - bottomGap) / 2);
+        int bottomLeft = this.width / 2 - bottomWidth - bottomGap / 2;
+        Button treeButton = Buttons.builder(
+                UiText.literal(UiText.fit(this.font, "Дерево зависимостей", bottomWidth - 8)),
+                button -> {
+                    if (this.result != null) {
+                        ScreenUtil.setScreen(new DependencyTreeScreen(this, this.result));
+                    }
+                })
+            .bounds(bottomLeft, this.height - 28, bottomWidth, 20).build();
+        treeButton.active = this.result != null && !this.busy;
+        addRenderableWidget(treeButton);
         addRenderableWidget(Buttons.builder(UiText.literal("Закрыть"), button ->
             ScreenUtil.setScreen(this.parent))
-            .bounds(this.width / 2 - 80, this.height - 28, 160, 20).build());
+            .bounds(bottomLeft + bottomWidth + bottomGap, this.height - 28,
+                bottomWidth, 20).build());
     }
 
     private void scan() {

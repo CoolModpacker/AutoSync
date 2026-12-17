@@ -41,4 +41,11 @@ public interface PlatformHelper {
      * The jar that is currently running, or {@code null} when the loader cannot report it.
      */
     Path getSelfJar();
+
+    /**
+     * Version of the mod loader reported by the platform, when available.
+     */
+    default String getLoaderVersion() {
+        return "";
+    }
 }

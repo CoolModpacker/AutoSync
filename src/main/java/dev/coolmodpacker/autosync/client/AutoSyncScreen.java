@@ -38,6 +38,13 @@ public class AutoSyncScreen extends BaseScreen {
     @Override
     protected void init() {
         this.lines.clear();
+        if (this.result != null && this.result.selfStatus == CheckResult.Status.UPDATE_AVAILABLE
+            && this.result.selfUpdate != null
+            && this.state.isIgnored("mod", this.result.selfUpdate.version)) {
+            this.result = null;
+            this.checked = false;
+            this.checking = false;
+        }
         if (!this.checked && !this.checking) {
             startCheck();
         }
@@ -259,23 +266,15 @@ public class AutoSyncScreen extends BaseScreen {
         if (this.result == null || this.result.selfUpdate == null) {
             return;
         }
-        SelfUpdate update = this.result.selfUpdate;
-        List<String> text = new ArrayList<>();
-        text.add("Текущая версия: " + text(this.result.currentModVersion));
-        text.add("Новая версия: " + text(update.version));
-        if (update.size != null && update.size > 0) {
-            text.add("Размер: " + formatBytes(update.size));
-        }
-        text.add("После замены jar игру нужно перезапустить.");
-        ScreenUtil.setScreen(new ConfirmScreen(this,
-            "Обновление AutoSync", text, "Обновить", "Игнорировать",
-            this::startSelfUpdate, this::ignoreSelf));
+        ScreenUtil.setScreen(new SelfUpdatePromptScreen(this, this.state,
+            this.result.currentModVersion, this.result.selfUpdate));
     }
 
     private void startSelfUpdate() {
         if (this.result == null || this.result.selfUpdate == null) {
             return;
         }
+        AutoSyncClient.clearPendingSelfUpdate();
         SelfUpdate update = this.result.selfUpdate;
         PlatformHelper platform = PlatformHelper.getInstance();
         ScreenUtil.setScreen(new ProgressScreen(this, this.state, "Обновление AutoSync", listener ->
@@ -313,6 +312,7 @@ public class AutoSyncScreen extends BaseScreen {
         if (!saveState()) {
             return;
         }
+        AutoSyncClient.clearPendingSelfUpdate();
         recheck();
     }
 
