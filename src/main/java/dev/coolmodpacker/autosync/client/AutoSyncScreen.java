@@ -28,6 +28,9 @@ public class AutoSyncScreen extends BaseScreen {
     private boolean checked;
     private int generation;
     private String localError;
+    private boolean selfPromptOffered;
+    private boolean packPromptOffered;
+    private boolean flowScheduled;
 
     public AutoSyncScreen(Screen parent, State state) {
         super(UiText.literal("AutoSync"));
@@ -50,6 +53,9 @@ public class AutoSyncScreen extends BaseScreen {
         }
         buildContent();
         buildBottomButtons();
+        if (this.result != null && !this.checking) {
+            scheduleUpdateFlow();
+        }
     }
 
     private void buildContent() {
@@ -59,6 +65,18 @@ public class AutoSyncScreen extends BaseScreen {
             return;
         }
         CheckResult check = this.result;
+        boolean hasUpdate = check.selfStatus == CheckResult.Status.UPDATE_AVAILABLE
+            || check.packStatus == CheckResult.Status.UPDATE_AVAILABLE;
+        boolean hasError = check.selfStatus == CheckResult.Status.ERROR
+            || check.packStatus == CheckResult.Status.ERROR;
+        boolean blocked = check.packStatus == CheckResult.Status.BLOCKED;
+        if (!hasUpdate && !hasError && !blocked) {
+            addLine("Обновлений нет", y, 0x55FF55);
+            y += 22;
+        } else if (!hasUpdate && hasError) {
+            addLine("Не удалось проверить обновления", y, 0xFF5555);
+            y += 22;
+        }
         CheckResult.Status self = check.selfStatus;
         switch (self) {
             case UPDATE_AVAILABLE: {
@@ -69,7 +87,7 @@ public class AutoSyncScreen extends BaseScreen {
                 break;
             }
             case UP_TO_DATE: {
-                addLine("AutoSync " + text(check.currentModVersion) + " — обновлений нет", y, 0x55FF55);
+                addLine("AutoSync " + text(check.currentModVersion) + ": последняя версия", y, 0x55FF55);
                 y += 23;
                 break;
             }
@@ -112,7 +130,7 @@ public class AutoSyncScreen extends BaseScreen {
             }
             case UP_TO_DATE: {
                 addLine("Сборка " + text(check.selectedPackName) + " " + text(check.currentPackVersion)
-                    + " — обновлений нет", y, 0x55FF55);
+                    + ": последняя версия", y, 0x55FF55);
                 y += 23;
                 break;
             }
@@ -196,6 +214,8 @@ public class AutoSyncScreen extends BaseScreen {
             this.checking = false;
             this.result = null;
             this.localError = null;
+            this.selfPromptOffered = false;
+            this.packPromptOffered = false;
             this.rebuild();
         }).tooltip(UiText.literal("Проверить обновления AutoSync и сборки"))
             .bounds(fourth, row1, width, 20).build());
@@ -254,6 +274,7 @@ public class AutoSyncScreen extends BaseScreen {
                     this.checking = false;
                     if (ScreenUtil.currentScreen() == this) {
                         this.rebuild();
+                        this.scheduleUpdateFlow();
                     }
                 });
             }
@@ -262,10 +283,46 @@ public class AutoSyncScreen extends BaseScreen {
         thread.start();
     }
 
+    private void scheduleUpdateFlow() {
+        if (this.flowScheduled) {
+            return;
+        }
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft == null) {
+            return;
+        }
+        this.flowScheduled = true;
+        minecraft.execute(() -> {
+            this.flowScheduled = false;
+            if (ScreenUtil.currentScreen() == this) {
+                this.continueUpdateFlow();
+            }
+        });
+    }
+
+    private void continueUpdateFlow() {
+        if (this.result == null || this.checking) {
+            return;
+        }
+        CheckResult check = this.result;
+        if (!this.selfPromptOffered
+            && check.selfStatus == CheckResult.Status.UPDATE_AVAILABLE
+            && check.selfUpdate != null) {
+            this.openSelfConfirm();
+            return;
+        }
+        if (!this.packPromptOffered
+            && check.packStatus == CheckResult.Status.UPDATE_AVAILABLE
+            && check.packUpdate != null) {
+            this.openPackConfirm();
+        }
+    }
+
     private void openSelfConfirm() {
         if (this.result == null || this.result.selfUpdate == null) {
             return;
         }
+        this.selfPromptOffered = true;
         ScreenUtil.setScreen(new SelfUpdatePromptScreen(this, this.state,
             this.result.currentModVersion, this.result.selfUpdate));
     }
@@ -285,6 +342,7 @@ public class AutoSyncScreen extends BaseScreen {
         if (this.result == null || this.result.packUpdate == null) {
             return;
         }
+        this.packPromptOffered = true;
         PackUpdate update = this.result.packUpdate;
         PackUpdate captured = update;
         List<String> text = new ArrayList<>();
@@ -295,7 +353,7 @@ public class AutoSyncScreen extends BaseScreen {
         text.add("Перед заменой старые файлы будут сохранены в autosync/backups.");
         ScreenUtil.setScreen(new ConfirmScreen(this,
             "Обновление сборки", text, "Обновить", "Игнорировать",
-            () -> startPackUpdate(captured), this::ignorePack));
+            () -> startPackUpdate(captured), this::ignorePackFromPrompt));
     }
 
     private void startPackUpdate(PackUpdate update) {
@@ -316,15 +374,27 @@ public class AutoSyncScreen extends BaseScreen {
         recheck();
     }
 
-    private void ignorePack() {
+    private boolean ignorePackVersion() {
         if (this.result == null || this.result.packUpdate == null) {
-            return;
+            return false;
         }
         this.state.ignore("pack:" + this.result.packUpdate.info.id, this.result.packUpdate.variant.version);
-        if (!saveState()) {
-            return;
+        return saveState();
+    }
+
+    private void ignorePack() {
+        if (ignorePackVersion()) {
+            recheck();
         }
-        recheck();
+    }
+
+    private void ignorePackFromPrompt() {
+        if (ignorePackVersion()) {
+            this.result = null;
+            this.checked = false;
+            this.checking = false;
+            ScreenUtil.setScreen(this);
+        }
     }
 
     private boolean saveState() {
